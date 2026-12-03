@@ -25,6 +25,8 @@ import { photoSources } from "@/lib/media/drive";
 import { relativeTime } from "@/lib/ui/relativeTime";
 import type { MediaPhoto } from "@/types/media";
 import { cn } from "@/lib/utils";
+import { useInstagramPosts } from "@/components/media/InstagramFeed";
+import { InstagramHomeFeed, InstagramStories } from "@/components/media/InstagramSocial";
 
 const EVENT_START = new Date(EVENT_START_AT);
 const EVENT_END = new Date(EVENT_END_AT);
@@ -385,13 +387,14 @@ export function YouthDashboard() {
   }, [profile]);
 
   const firstName = profile?.full_name?.split(" ")[0] ?? "";
+  const instagram = useInstagramPosts();
 
   return (
     <div className="min-h-screen pb-28 text-slate-900 dark:text-slate-100 md:pb-12">
       <Header />
       <main className="mx-auto w-full min-w-0 max-w-6xl space-y-5 overflow-x-clip px-4 pt-6 sm:px-6">
         <div>
-          <h1 className="font-heading text-3xl font-bold text-slate-950 dark:text-white">{firstName ? `Olá, ${firstName}` : "Olá"}</h1>
+          <h1 className="font-heading text-3xl font-bold text-slate-950 dark:text-white">{firstName ? `Olá, ${firstName}!` : "Olá!"}</h1>
           <p className="mt-1 text-[15px] text-slate-700 dark:text-slate-300">
             <span className="font-scripture text-lg italic">{EVENT_THEME}</span> · {EVENT_SCRIPTURE}
           </p>
@@ -401,6 +404,8 @@ export function YouthDashboard() {
             </p>
           )}
         </div>
+
+        <InstagramStories posts={instagram.posts} loading={instagram.loading} />
 
         <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div className="min-w-0 space-y-5">
@@ -418,6 +423,8 @@ export function YouthDashboard() {
             <RecentNotices notices={notices} loading={loading.notices} />
           </div>
         </div>
+
+        <InstagramHomeFeed posts={instagram.posts} loading={instagram.loading} failed={instagram.failed} retry={instagram.retry} />
 
         <PhotoStrip photos={photos} />
       </main>

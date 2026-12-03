@@ -120,6 +120,8 @@ fun HomeScreen(appState: FsyAppState) {
                 return@Column
             }
 
+            InstagramStoriesRow(posts = appState.instagramPosts, now = now, modifier = Modifier.fsyHomeEntrance(1))
+
             EventHero(moment = moment, now = now, modifier = Modifier.fsyHomeEntrance(1))
 
             DayAgendaSection(
@@ -149,6 +151,8 @@ fun HomeScreen(appState: FsyAppState) {
                 },
                 modifier = Modifier.fsyHomeEntrance(4),
             )
+
+            InstagramFeedSection(posts = appState.instagramPosts, now = now, modifier = Modifier.fsyHomeEntrance(5))
 
             PhotoStripSection(
                 appState = appState,
@@ -678,9 +682,8 @@ private fun LatestAnnouncementsSection(
 
 @Composable
 private fun PhotoStripSection(appState: FsyAppState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val photos = remember(appState.instagramPosts, appState.publicMediaPhotos) {
-        appState.instagramPosts.map { it.imageUrl to it.caption.ifBlank { "Publicação do Instagram" } } +
-            appState.publicMediaPhotos.mapNotNull { p -> p.thumbnailUrl?.takeIf { it.isNotBlank() }?.let { it to p.title } }
+    val photos = remember(appState.publicMediaPhotos) {
+        appState.publicMediaPhotos.mapNotNull { p -> p.thumbnailUrl?.takeIf { it.isNotBlank() }?.let { it to p.title } }
     }.take(8)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FsySectionTitle("Fotos") {
