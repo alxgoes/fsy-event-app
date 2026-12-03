@@ -133,10 +133,21 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
 
     val metrics = listState.metrics
     val pagination = listState.pagination
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
+    Column(Modifier.fillMaxSize()) {
+    br.com.fsyrp2.app.ui.components.FsySegmentedSelector(
+        options = listOf("Fichas", "Vínculos"),
+        selectedIndex = section,
+        onSelect = { section = it },
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+    )
+    if (section == 1) {
+        RegistrationLinksSection(appState, Modifier.weight(1f))
+    } else
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize()
+            .weight(1f)
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -291,7 +302,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                         ) {
                             Icon(FsyIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Exportar .xlsx")
+                            Text("Baixar planilha (Excel)")
                         }
                         FsyOutlinedButton(
                             onClick = { blankPdfAction() },
@@ -315,7 +326,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                         ) {
                             Icon(FsyIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Exportar .xlsx")
+                            Text("Baixar planilha (Excel)")
                         }
                         FsyOutlinedButton(
                             onClick = { blankPdfAction() },
@@ -400,7 +411,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                 val compactBatch = isCompactActionLayout()
                 FsySectionCard {
                     Text(
-                        text = "Lotes de Importação (${listState.batches.size})",
+                        text = "Planilhas importadas (${listState.batches.size})",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -524,7 +535,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                         OutlinedTextField(
                             value = search,
                             onValueChange = { search = it },
-                            label = { Text("Buscar por nome, ID participante, estaca ou ala") },
+                            label = { Text("Buscar por nome, estaca ou ala") },
                             leadingIcon = { Icon(FsyIcons.Search, contentDescription = null) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -549,7 +560,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                         OutlinedTextField(
                             value = search,
                             onValueChange = { search = it },
-                            label = { Text("Buscar por nome, ID participante, estaca ou ala") },
+                            label = { Text("Buscar por nome, estaca ou ala") },
                             leadingIcon = { Icon(FsyIcons.Search, contentDescription = null) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -610,7 +621,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                             onlyIssues = !onlyIssues
                             page = 1
                         },
-                        label = { Text("Com Avisos") },
+                        label = { Text("Com pontos para conferir") },
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     )
                 }
@@ -852,6 +863,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
             }
         }
     }
+    }
 
     // Modal de Pré-visualização de Importação Excel (Preview -> Commit)
     val preview = activePreview
@@ -915,7 +927,12 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                         Text("Avisos/Erros (${preview.issues.size})", fontWeight = FontWeight.Bold)
                         preview.issues.take(10).forEach { issue ->
                             Text(
-                                text = "[${issue.sheetName ?: "Aba"} L${issue.rowNumber ?: 0}] ${issue.message}",
+                                text = buildString {
+                                    if (issue.rowNumber != null) append("Linha ${issue.rowNumber}")
+                                    if (!issue.sheetName.isNullOrBlank()) append(if (issue.rowNumber != null) " (aba ${issue.sheetName})" else "Aba ${issue.sheetName}")
+                                    if (isNotEmpty()) append(": ")
+                                    append(issue.message)
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (issue.severity == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -970,7 +987,7 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
     if (deletingBatch != null) {
         AlertDialog(
             onDismissRequest = { batchToDelete = null },
-            title = { Text("Excluir Lote Importado") },
+            title = { Text("Excluir esta importação?") },
             text = {
                 Text(
                     "Confirma a exclusão do lote '${deletingBatch.filename}'? " +
@@ -1015,24 +1032,29 @@ fun RegistrationsAdminScreen(appState: FsyAppState) {
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Nome original: ${detail.fullNameRaw}", style = MaterialTheme.typography.bodySmall)
-                    Text("Nome normalizado: ${detail.fullNameNormalized}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                    Text("Aba de origem: ${detail.sourceSheets.joinToString(", ")} (Linha ${detail.sourceRowNumbers.values.joinToString(", ")})", style = MaterialTheme.typography.labelSmall)
+                    if (detail.fullNameRaw.trim() != detail.fullNameNormalized.trim()) {
+                        Text("Como veio na planilha: ${detail.fullNameRaw}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        "Veio da aba ${detail.sourceSheets.joinToString(", ")}, linha ${detail.sourceRowNumbers.values.joinToString(", ")}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
                     if (detail.issues.isNotEmpty()) {
                         HorizontalDivider()
-                        Text("Alertas de Validação", fontWeight = FontWeight.Bold, color = FsyPalette.Warning)
+                        Text("Pontos para conferir", fontWeight = FontWeight.Bold, color = FsyPalette.Warning)
                         detail.issues.forEach { iss ->
                             Text("• ${iss.message}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
 
                     HorizontalDivider()
-                    Text("Dados originais da planilha", fontWeight = FontWeight.Bold)
+                    Text("Todas as informações da planilha", fontWeight = FontWeight.Bold)
                     if (detail.rawColumns.isEmpty()) {
-                        Text("Sem colunas brutas adicionais.", style = MaterialTheme.typography.bodySmall)
+                        Text("Nenhuma informação extra na planilha.", style = MaterialTheme.typography.bodySmall)
                     } else {
-                        detail.rawColumns.entries.forEach { (colName, colVal) ->
+                        br.com.fsyrp2.app.model.RegistrationColumnLabels.sorted(detail.rawColumns).forEach { (colName, colVal) ->
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                 shape = MaterialTheme.shapes.extraSmall,

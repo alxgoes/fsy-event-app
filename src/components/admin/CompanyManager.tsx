@@ -45,7 +45,12 @@ interface CounselorProfile {
   company_id: string | null;
   phone?: string | null;
   avatar_url?: string | null;
+  gender?: "masculino" | "feminino" | null;
+  counselor_group?: "rapazes" | "mocas" | null;
 }
+
+const MAX_COUNSELORS = 3;
+type CounselorSide = "rapazes" | "mocas";
 
 interface CompanyItem {
   id: string;
@@ -90,6 +95,8 @@ export function CompanyManager() {
   const [formMotto, setFormMotto] = useState("");
   const [formColor, setFormColor] = useState("#007DA5");
   const [selectedCounselorIds, setSelectedCounselorIds] = useState<string[]>([]);
+  /** Lado de cada consultor marcado: rapazes (consultor) ou moças (consultora). */
+  const [counselorGroups, setCounselorGroups] = useState<Record<string, CounselorSide>>({});
   const [counselorSearch, setCounselorSearch] = useState("");
 
   // Delete confirmation
@@ -150,6 +157,7 @@ export function CompanyManager() {
     setFormMotto("");
     setFormColor(PRESET_COLORS[(nextNum - 1) % PRESET_COLORS.length].value);
     setSelectedCounselorIds([]);
+    setCounselorGroups({});
     setCounselorSearch("");
     setIsDialogOpen(true);
   };
@@ -167,21 +175,39 @@ export function CompanyManager() {
       .map((c) => c.id);
 
     setSelectedCounselorIds(assignedIds);
+    setCounselorGroups(
+      Object.fromEntries(
+        counselors
+          .filter((c) => assignedIds.includes(c.id))
+          .map((c) => [c.id, c.counselor_group ?? (c.gender === "feminino" ? "mocas" : c.gender === "masculino" ? "rapazes" : undefined)])
+          .filter(([, g]) => g)
+      ) as Record<string, CounselorSide>
+    );
     setCounselorSearch("");
     setIsDialogOpen(true);
   };
 
   const toggleCounselorSelection = (counselorId: string) => {
-    setSelectedCounselorIds((prev) =>
-      prev.includes(counselorId)
-        ? prev.filter((id) => id !== counselorId)
-        : [...prev, counselorId]
-    );
+    setSelectedCounselorIds((prev) => {
+      if (prev.includes(counselorId)) return prev.filter((id) => id !== counselorId);
+      if (prev.length >= MAX_COUNSELORS) {
+        setError(`Cada companhia tem no máximo ${MAX_COUNSELORS} consultores (normalmente um para os rapazes e uma para as moças).`);
+        return prev;
+      }
+      const c = counselors.find((x) => x.id === counselorId);
+      const guess: CounselorSide | undefined = c?.counselor_group ?? (c?.gender === "feminino" ? "mocas" : c?.gender === "masculino" ? "rapazes" : undefined);
+      if (guess) setCounselorGroups((g) => ({ ...g, [counselorId]: guess }));
+      return [...prev, counselorId];
+    });
   };
 
   const handleSave = async () => {
     if (!formName.trim()) {
       setError("O nome da companhia é obrigatório.");
+      return;
+    }
+    if (selectedCounselorIds.some((id) => !counselorGroups[id])) {
+      setError("Escolha se cada consultor cuida dos rapazes ou das moças.");
       return;
     }
 
@@ -199,6 +225,9 @@ export function CompanyManager() {
         motto: formMotto.trim() || null,
         color: formColor,
         counselor_ids: selectedCounselorIds,
+        counselor_groups: Object.fromEntries(
+          Object.entries(counselorGroups).filter(([id]) => selectedCounselorIds.includes(id))
+        ),
       };
 
       const res = await fetch(endpoint, {
@@ -676,10 +705,10 @@ export function CompanyManager() {
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <UserCheck className="h-4 w-4 text-[#005E7C] dark:text-[#7DE3F4]" />
-                  Designar Consultores ({selectedCounselorIds.length} selecionados)
+                  Consultores da companhia ({selectedCounselorIds.length} de até {MAX_COUNSELORS})
                 </label>
                 <span className="text-xs text-slate-500 dark:text-slate-300 font-bold">
-                  Apenas usuários com cargo &apos;Consultor&apos;
+                  Um para os rapazes e uma para as moças (às vezes um trio)
                 </span>
               </div>
 
@@ -730,6 +759,29 @@ export function CompanyManager() {
                             <span className="break-words font-bold [overflow-wrap:anywhere]">{c.full_name}</span>
                           </div>
 
+                          {isSelected && (
+                            <span role="radiogroup" aria-label={`Grupo de ${c.full_name}`} className="flex w-full gap-1 sm:w-auto">
+                              {(["rapazes", "mocas"] as const).map((side) => (
+                                <button
+                                  key={side}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={counselorGroups[c.id] === side}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    setCounselorGroups((g) => ({ ...g, [c.id]: side }));
+                                  }}
+                                  className={`min-h-11 flex-1 rounded-full px-3 text-xs font-bold transition-colors sm:flex-none ${
+                                    counselorGroups[c.id] === side
+                                      ? "bg-[#007DA5] text-white"
+                                      : "bg-white text-slate-700 ring-1 ring-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
+                                  }`}
+                                >
+                                  {side === "rapazes" ? "Cuida dos rapazes" : "Cuida das moças"}
+                                </button>
+                              ))}
+                            </span>
+                          )}
                           {isAssignedOther && !isSelected && (
                             <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                               Na {companies.find((company) => company.id === c.company_id)?.name ?? "outra companhia"}

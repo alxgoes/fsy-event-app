@@ -26,7 +26,7 @@ export async function GET() {
     }
 
     const [profilesRes, medicalRes] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, role, company_id, avatar_url").order("full_name", { ascending: true }),
+      supabase.from("profiles").select("id, full_name, role, company_id, avatar_url, gender, counselor_group").order("full_name", { ascending: true }),
       supabase.from("medical_records").select("id, full_name, company_id, emergency_contact_name"),
     ]);
     if (profilesRes.error) return serverError("companies.profiles", profilesRes.error);
@@ -71,6 +71,10 @@ async function saveCompany(request: Request, isNew: boolean) {
       ? (input.id || `cia-${Date.now().toString().slice(-4)}`).trim().toLowerCase().replace(/\s+/g, "-")
       : input.id;
     if (!companyId) return json({ error: "ID da companhia é obrigatório." }, 400);
+    const groups = input.counselor_groups ?? {};
+    if (input.counselor_ids && Object.keys(groups).some((id) => !input.counselor_ids!.includes(id))) {
+      return json({ error: "Defina rapazes ou moças só para consultores desta companhia." }, 400);
+    }
 
     // Companhia e vínculos dos consultores são gravados numa única transação.
     const { data, error } = await createAdminClient().rpc("admin_save_company", {
@@ -87,6 +91,21 @@ async function saveCompany(request: Request, isNew: boolean) {
       if (error.code === "23505") return json({ error: "Já existe uma companhia com este identificador." }, 409);
       if (error.code === "P0002") return json({ error: "Companhia não encontrada." }, 404);
       return serverError("companies.save", error);
+    }
+    // Lado de cada consultor (rapazes/moças). Consultor removido da companhia perde o lado.
+    const db = createAdminClient();
+    for (const [counselorId, group] of Object.entries(groups)) {
+      const { error: groupError } = await db
+        .from("profiles")
+        .update({ counselor_group: group, updated_at: new Date().toISOString() })
+        .eq("id", counselorId)
+        .eq("role", "consultor");
+      if (groupError) return serverError("companies.counselor_group", groupError);
+    }
+    if (input.counselor_ids) {
+      let clear = db.from("profiles").update({ counselor_group: null }).eq("role", "consultor").is("company_id", null);
+      clear = clear.not("counselor_group", "is", null);
+      await clear;
     }
     return json({ success: true, company: data });
   } catch (err) {

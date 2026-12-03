@@ -1,3 +1,4 @@
+import { audienceVisibleToYouth } from "@/types/groups";
 import { Buffer } from "node:buffer";
 import { createSign, randomInt } from "node:crypto";
 import { hasRole } from "@/lib/auth/permissions";
@@ -638,6 +639,8 @@ export async function dispatchAnnouncementPush(params: {
   priority: "normal" | "important" | "urgent";
   category: string;
   targetCompanyId: string | null;
+  /** "rapazes" / "mocas": só os jovens daquele grupo recebem; "todos" ou ausente: companhia toda. */
+  targetGroup?: string | null;
   now?: Date;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
@@ -662,7 +665,7 @@ export async function dispatchAnnouncementPush(params: {
     const { data: tokenRows, error: tokenErr } = await supabase
       .from("push_device_tokens")
       .select(
-        "id, user_id, device_id, binding_generation, fcm_token, announcements_enabled, urgent_only, quiet_hours_start, quiet_hours_end, profiles!user_id(role, company_id, suspended_at)"
+        "id, user_id, device_id, binding_generation, fcm_token, announcements_enabled, urgent_only, quiet_hours_start, quiet_hours_end, profiles!user_id(role, company_id, gender, suspended_at)"
       )
       .is("revoked_at", null);
 
@@ -705,6 +708,7 @@ export async function dispatchAnnouncementPush(params: {
       const profile = (profileRaw ?? null) as {
         role?: Parameters<typeof hasRole>[0];
         company_id?: string | null;
+        gender?: string | null;
         suspended_at?: string | null;
       } | null;
 
@@ -717,6 +721,10 @@ export async function dispatchAnnouncementPush(params: {
       if (params.targetCompanyId) {
         const isGlobalManager = hasRole(profile.role, "announcementManagers");
         if (!isGlobalManager && profile.company_id !== params.targetCompanyId) {
+          continue;
+        }
+        // Aviso só para rapazes ou só para moças: jovem de outro grupo (ou sem sexo definido) não recebe.
+        if (profile.role === "jovem" && !audienceVisibleToYouth(params.targetGroup, profile.gender)) {
           continue;
         }
       }

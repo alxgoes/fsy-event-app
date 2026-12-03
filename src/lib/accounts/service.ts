@@ -32,10 +32,12 @@ interface ProfileRow {
   stake: string | null;
   room: string | null;
   phone: string | null;
+  gender?: string | null;
+  counselor_group?: string | null;
   suspended_at?: string | null;
 }
 
-const PROFILE_FIELDS = "id, full_name, role, company_id, stake, room, phone, suspended_at";
+const PROFILE_FIELDS = "id, full_name, role, company_id, stake, room, phone, gender, counselor_group, suspended_at";
 
 export function providersOf(user: AuthUserLike): string[] {
   const set = new Set<string>();
@@ -66,6 +68,8 @@ export function toSummary(user: AuthUserLike | null, profile: ProfileRow | null,
     stake: profile?.stake ?? null,
     room: profile?.room ?? null,
     phone: profile?.phone ?? null,
+    gender: profile?.gender === "masculino" || profile?.gender === "feminino" ? profile.gender : null,
+    counselor_group: profile?.counselor_group === "rapazes" || profile?.counselor_group === "mocas" ? profile.counselor_group : null,
     providers,
     has_password: providers.includes("email"),
     created_at: user?.created_at ?? null,

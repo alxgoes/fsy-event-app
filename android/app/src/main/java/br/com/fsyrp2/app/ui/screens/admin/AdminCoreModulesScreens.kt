@@ -547,6 +547,8 @@ internal fun AccountEditDialog(
     val role = UserRole.fromWire(selectedRoleValue)
     var unit by remember(account.id) { mutableStateOf(account.unit.orEmpty()) }
     var room by remember(account.id) { mutableStateOf(account.room.orEmpty()) }
+    var gender by remember(account.id) { mutableStateOf(account.gender) }
+    var counselorGroup by remember(account.id) { mutableStateOf(account.counselorGroup) }
     var manualPassword by remember { mutableStateOf("") }
     var emailSubject by remember { mutableStateOf("") }
     var emailBody by remember { mutableStateOf("") }
@@ -591,6 +593,24 @@ internal fun AccountEditDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text("Sexo", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                val genders = listOf("masculino", "feminino")
+                br.com.fsyrp2.app.ui.components.FsySegmentedSelector(
+                    options = listOf("Masculino", "Feminino"),
+                    selectedIndex = genders.indexOf(gender),
+                    onSelect = { gender = genders[it] },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (account.role == "consultor") {
+                    Text("Na companhia, cuida de", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    val groups = listOf("rapazes", "mocas")
+                    br.com.fsyrp2.app.ui.components.FsySegmentedSelector(
+                        options = listOf("Rapazes", "Moças"),
+                        selectedIndex = groups.indexOf(counselorGroup),
+                        onSelect = { counselorGroup = groups[it] },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 }
 
                 if (assignableRoles.isNotEmpty()) {
@@ -706,6 +726,8 @@ internal fun AccountEditDialog(
 
                         put("stake", unit.trim().ifBlank { null })
                         put("room", room.trim().ifBlank { null })
+                        gender?.let { put("gender", it) }
+                        if (account.role == "consultor") counselorGroup?.let { put("counselor_group", it) }
 
 
 
@@ -1165,6 +1187,15 @@ fun CompaniesAdminModuleView(appState: FsyAppState) {
     val compTarget = editingCompany
     if (compTarget != null) {
         var selectedCounselors by remember(compTarget) { mutableStateOf(counselors.filter { it.companyId == compTarget.id }.map { it.id }.toSet()) }
+        // Lado de cada consultor: "rapazes" (consultor) ou "mocas" (consultora).
+        var counselorGroups by remember(compTarget) {
+            mutableStateOf(
+                counselors.filter { it.companyId == compTarget.id }.mapNotNull { c ->
+                    (c.counselorGroup ?: br.com.fsyrp2.app.model.CompanyGroups.groupForGender(c.gender))?.let { c.id to it }
+                }.toMap()
+            )
+        }
+        var counselorError by remember(compTarget) { mutableStateOf<String?>(null) }
         var name by remember(compTarget) { mutableStateOf(compTarget.name) }
         var motto by remember(compTarget) { mutableStateOf(compTarget.motto.orEmpty()) }
 
@@ -1180,12 +1211,53 @@ fun CompaniesAdminModuleView(appState: FsyAppState) {
                     OutlinedTextField(value = motto, onValueChange = { motto = it }, label = { Text("Lema / Grito de guerra") }, modifier = Modifier.fillMaxWidth())
 
                     br.com.fsyrp2.app.ui.components.FsyColorPicker(selectedHex = color, onSelect = { color = it })
-                    Text("Consultores vinculados", fontWeight = FontWeight.Bold)
-                    Column(modifier = Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
+                    Text(
+                        "Consultores da companhia (${selectedCounselors.size} de até ${br.com.fsyrp2.app.model.CompanyGroups.MAX_COUNSELORS})",
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "Um cuida dos rapazes e uma cuida das moças (às vezes um trio).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    counselorError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    Column(
+                        modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         counselors.forEach { counselor ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = counselor.id in selectedCounselors, onCheckedChange = { checked -> selectedCounselors = if (checked) selectedCounselors + counselor.id else selectedCounselors - counselor.id })
-                                Text(counselor.fullName)
+                            val checked = counselor.id in selectedCounselors
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = checked, onCheckedChange = { isChecked ->
+                                        counselorError = null
+                                        if (isChecked && selectedCounselors.size >= br.com.fsyrp2.app.model.CompanyGroups.MAX_COUNSELORS) {
+                                            counselorError = "Cada companhia tem no máximo ${br.com.fsyrp2.app.model.CompanyGroups.MAX_COUNSELORS} consultores."
+                                        } else {
+                                            selectedCounselors = if (isChecked) selectedCounselors + counselor.id else selectedCounselors - counselor.id
+                                            if (isChecked && counselorGroups[counselor.id] == null) {
+                                                (counselor.counselorGroup ?: br.com.fsyrp2.app.model.CompanyGroups.groupForGender(counselor.gender))
+                                                    ?.let { counselorGroups = counselorGroups + (counselor.id to it) }
+                                            }
+                                        }
+                                    })
+                                    Text(counselor.fullName, modifier = Modifier.weight(1f))
+                                }
+                                if (checked) {
+                                    val groups = listOf("rapazes", "mocas")
+                                    Text(
+                                        "Cuida de:",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 12.dp),
+                                    )
+                                    br.com.fsyrp2.app.ui.components.FsySegmentedSelector(
+                                        options = listOf("Rapazes", "Moças"),
+                                        selectedIndex = groups.indexOf(counselorGroups[counselor.id]),
+                                        onSelect = { idx -> counselorGroups = counselorGroups + (counselor.id to groups[idx]) },
+                                        modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -1195,6 +1267,10 @@ fun CompaniesAdminModuleView(appState: FsyAppState) {
             confirmButton = {
                 FsyButton(
                     onClick = {
+                        if (selectedCounselors.any { counselorGroups[it] == null }) {
+                            counselorError = "Escolha se cada consultor cuida dos rapazes ou das moças."
+                            return@FsyButton
+                        }
                         scope.launch {
                             try {
                                 val s = appState.withValidSession()
@@ -1205,6 +1281,9 @@ fun CompaniesAdminModuleView(appState: FsyAppState) {
 
                                     put("color", color.trim().ifBlank { "#006184" })
                                     put("counselor_ids", JsonArray(selectedCounselors.map { JsonPrimitive(it) }))
+                                    put("counselor_groups", buildJsonObject {
+                                        selectedCounselors.forEach { id -> counselorGroups[id]?.let { put(id, it) } }
+                                    })
 
                                 }
                                 appState.apiClient.saveCompany(s, isNew = creatingNew, body = body)
@@ -1719,7 +1798,7 @@ fun AnnouncementsAdminModuleView(appState: FsyAppState) {
                                 FsyStatusBadge("Urgente", FsyPalette.Danger, MaterialTheme.colorScheme.onError, icon = FsyIcons.TriangleAlert)
                             }
                             FsyStatusBadge(
-                                text = if (ann.companyId != null) "Companhia" else "Global",
+                                text = if (ann.companyId != null) listOfNotNull("Companhia", br.com.fsyrp2.app.model.CompanyGroups.audienceLabel(ann.targetGroup)).joinToString(" · ") else "Global",
                                 backgroundColor = FsyPalette.PrimarySky.copy(alpha = 0.14f),
                                 contentColor = FsyPalette.PrimarySky
                             )

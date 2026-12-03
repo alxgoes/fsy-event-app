@@ -168,7 +168,11 @@ data class Profile(
     @SerialName("bus_assignment") val busAssignment: String? = null,
     val phone: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
-    @SerialName("suspended_at") val suspendedAt: String? = null
+    @SerialName("suspended_at") val suspendedAt: String? = null,
+    /** "masculino" | "feminino" — define se o jovem é dos rapazes ou das moças da companhia. */
+    val gender: String? = null,
+    /** Consultor: "rapazes" | "mocas" — lado da companhia que cuida. */
+    @SerialName("counselor_group") val counselorGroup: String? = null,
 ) {
     val roleEnum: UserRole get() = parsedRole
     val unit: String? get() = stake
@@ -187,7 +191,9 @@ data class Profile(
 data class CounselorProfileDto(
     val id: String,
     @SerialName("full_name") val fullName: String = "Consultor(a)",
-    @SerialName("company_id") val companyId: String? = null
+    @SerialName("company_id") val companyId: String? = null,
+    val gender: String? = null,
+    @SerialName("counselor_group") val counselorGroup: String? = null,
 )
 
 @Serializable
@@ -317,6 +323,8 @@ data class Announcement(
     val priority: String = "normal",
     val category: String = "Geral",
     @SerialName("target_company_id") val targetCompanyId: String? = null,
+    /** "todos" | "rapazes" | "mocas" (avisos da companhia). */
+    @SerialName("target_group") val targetGroup: String? = "todos",
     @SerialName("likes_count") val likesCount: Int = 0,
     @SerialName("liked_by_me") val likedByMe: Boolean = false,
     @SerialName("is_liked") val isLiked: Boolean = false,
@@ -630,6 +638,8 @@ data class AdminAccountDto(
     val room: String? = null,
     @SerialName("bus_assignment") val busAssignment: String? = null,
     val phone: String? = null,
+    val gender: String? = null,
+    @SerialName("counselor_group") val counselorGroup: String? = null,
     val providers: List<String> = emptyList(),
     @SerialName("has_password") val hasPassword: Boolean = false,
     @SerialName("created_at") val createdAt: String? = null,
@@ -1182,3 +1192,108 @@ data class OfflineSnapshot(
     val announcements: List<Announcement> = emptyList(),
     val companyWhatsapp: CompanyWhatsappLink? = null,
 )
+
+/** Grupos da companhia: consultor cuida dos rapazes, consultora das moças (às vezes um trio). */
+object CompanyGroups {
+    const val MAX_COUNSELORS = 3
+    fun groupForGender(gender: String?): String? = when (gender) {
+        "masculino" -> "rapazes"
+        "feminino" -> "mocas"
+        else -> null
+    }
+    fun audienceLabel(group: String?): String? = when (group) {
+        "rapazes" -> "Só os rapazes"
+        "mocas" -> "Só as moças"
+        else -> null
+    }
+    fun groupLabel(group: String?): String = when (group) {
+        "rapazes" -> "Rapazes"
+        "mocas" -> "Moças"
+        else -> "Sem grupo definido"
+    }
+}
+
+// --- Vínculo inscrição ↔ conta (`/api/admin/registration-links`, contrato em src/types/registration-links.ts)
+
+@Serializable
+data class RegistrationLinkPersonDto(
+    @SerialName("dedup_key") val dedupKey: String = "",
+    @SerialName("full_name") val fullName: String = "",
+    @SerialName("role_category") val roleCategory: String = "Participante",
+    val status: String = "",
+    @SerialName("birth_date") val birthDate: String? = null,
+    val sex: String? = null,
+    @SerialName("stake_name") val stakeName: String? = null,
+    @SerialName("ward_name") val wardName: String? = null,
+    val email: String? = null,
+    val phone: String? = null,
+)
+
+@Serializable
+data class RegistrationLinkAccountDto(
+    @SerialName("profile_id") val profileId: String = "",
+    @SerialName("full_name") val fullName: String = "",
+    val email: String? = null,
+    val role: String = "jovem",
+    @SerialName("company_name") val companyName: String? = null,
+    val stake: String? = null,
+    val gender: String? = null,
+)
+
+@Serializable
+data class RegistrationLinkSuggestionDto(
+    val registration: RegistrationLinkPersonDto,
+    val account: RegistrationLinkAccountDto,
+    val score: Int = 0,
+    val reasons: List<String> = emptyList(),
+)
+
+@Serializable
+data class RegistrationLinkConfirmedDto(
+    val registration: RegistrationLinkPersonDto,
+    val account: RegistrationLinkAccountDto,
+    @SerialName("decided_at") val decidedAt: String = "",
+    @SerialName("decided_by_name") val decidedByName: String? = null,
+)
+
+@Serializable
+data class RegistrationLinksDto(
+    val suggestions: List<RegistrationLinkSuggestionDto> = emptyList(),
+    val confirmed: List<RegistrationLinkConfirmedDto> = emptyList(),
+    @SerialName("unmatched_registrations") val unmatchedRegistrations: Int = 0,
+)
+
+/** Rótulo em português de cada coluna da planilha oficial (mesmos títulos do site). */
+object RegistrationColumnLabels {
+    val ordered: List<Pair<String, String>> = listOf(
+        "firstName" to "Nome", "lastName" to "Sobrenome", "preferredName" to "Nome de preferência",
+        "birthDate" to "Data de nascimento", "sex" to "Sexo", "phone" to "Telefone", "email" to "E-mail",
+        "medicalInfo" to "Informações médicas", "tshirtSize" to "Tamanho da camiseta",
+        "dietaryInfo" to "Informações sobre alimentação", "contact1Name" to "Nome do contato 1",
+        "contact1Email" to "E-mail do contato 1", "contact1Phone" to "Telefone do contato 1",
+        "contact2Name" to "Nome do contato 2", "contact2Email" to "E-mail do contato 2",
+        "contact2Phone" to "Telefone do contato 2", "age" to "Idade", "registrationDate" to "Data da inscrição",
+        "status" to "Situação", "roleCategory" to "Tipo", "stakeName" to "Estaca ou distrito",
+        "wardName" to "Ala ou ramo", "bishopEmail" to "E-mail do bispo", "bishopName" to "Nome do bispo",
+        "documentRgOrPassport" to "RG, CIN ou passaporte", "issuingAgency" to "Órgão emissor",
+        "guardianName" to "Nome do responsável", "guardianPhone" to "Telefone do responsável",
+        "parentAuthorizationAck" to "Compromisso com a autorização dos pais", "cpf" to "CPF",
+        "talentShowPresentation" to "Apresentação no show de talentos", "isChurchMember" to "É membro da Igreja?",
+        "healthConditionsSummary" to "Condições de saúde informadas",
+        "healthConditionsDetails" to "Detalhes das condições de saúde",
+    )
+    private val byKey = ordered.toMap()
+    fun label(key: String): String = byKey[key] ?: key.replace(Regex("([a-z])([A-Z])"), "$1 $2").replaceFirstChar { it.uppercase() }
+    fun value(raw: String): String = when (raw.trim().lowercase()) {
+        "true" -> "Sim"
+        "false" -> "Não"
+        "" -> "—"
+        else -> raw
+    }
+    /** Colunas na ordem da planilha; as desconhecidas vão no fim. */
+    fun sorted(raw: Map<String, String>): List<Pair<String, String>> {
+        val known = ordered.mapNotNull { (k, l) -> raw[k]?.let { l to value(it) } }
+        val extra = raw.filterKeys { it !in byKey }.map { (k, v) -> label(k) to value(v) }
+        return known + extra
+    }
+}

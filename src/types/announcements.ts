@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { companyIdSchema } from "@/types/companies";
+import { announcementAudienceSchema } from "@/types/groups";
 
 export const ANNOUNCEMENT_PRIORITIES = ["normal", "important", "urgent"] as const;
 export type AnnouncementPriority = (typeof ANNOUNCEMENT_PRIORITIES)[number];
@@ -17,6 +18,8 @@ export const announcementSchema = z.object({
   priority: announcementPrioritySchema.default("normal"),
   category: z.string().trim().min(1).max(60).default("Geral"),
   target_company_id: companyIdSchema.nullable().optional(),
+  /** Companhia toda, só rapazes ou só moças (ignorado em avisos gerais). */
+  target_group: announcementAudienceSchema.default("todos"),
 });
 
 export const announcementUpdateSchema = announcementSchema.partial().extend({ id: z.string().uuid("Comunicado inválido.") });

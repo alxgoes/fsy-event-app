@@ -1244,6 +1244,50 @@ class PortalApiClient(
     // Link do Grupo de WhatsApp da Companhia
     // -------------------------------------------------------------------------
 
+    // --- Vínculo inscrição ↔ conta (gestão) ---------------------------------------------------
+
+    suspend fun fetchRegistrationLinks(session: UserSession): RegistrationLinksDto =
+        withContext(Dispatchers.IO) {
+            val text = executeJsonRequest(
+                url = "$portalBaseUrl/api/admin/registration-links",
+                method = "GET",
+                body = null,
+                bearerToken = session.accessToken,
+                includeApiKey = false
+            )
+            json.decodeFromString(text)
+        }
+
+    /** decision: "confirmar" | "recusar". */
+    suspend fun decideRegistrationLink(session: UserSession, dedupKey: String, profileId: String, decision: String) =
+        withContext(Dispatchers.IO) {
+            val payload = buildJsonObject {
+                put("registration_dedup_key", dedupKey)
+                put("profile_id", profileId)
+                put("decision", decision)
+            }.toString()
+            executeJsonRequest(
+                url = "$portalBaseUrl/api/admin/registration-links",
+                method = "POST",
+                body = payload,
+                bearerToken = session.accessToken,
+                includeApiKey = false
+            )
+            Unit
+        }
+
+    suspend fun unlinkRegistration(session: UserSession, profileId: String) =
+        withContext(Dispatchers.IO) {
+            executeJsonRequest(
+                url = "$portalBaseUrl/api/admin/registration-links?profile_id=${java.net.URLEncoder.encode(profileId, "UTF-8")}",
+                method = "DELETE",
+                body = null,
+                bearerToken = session.accessToken,
+                includeApiKey = false
+            )
+            Unit
+        }
+
     suspend fun fetchCompanyWhatsapp(session: UserSession): List<CompanyWhatsappLink> =
         withContext(Dispatchers.IO) {
             val responseText = executeJsonRequest(

@@ -30,7 +30,16 @@ interface YouthMember {
   room: string | null;
   stake: string | null;
   phone: string | null;
+  gender: "masculino" | "feminino" | null;
 }
+
+type Audience = "todos" | "rapazes" | "mocas";
+const AUDIENCES: { value: Audience; label: string }[] = [
+  { value: "todos", label: "Companhia toda" },
+  { value: "rapazes", label: "Só os rapazes" },
+  { value: "mocas", label: "Só as moças" },
+];
+const AUDIENCE_NOTE: Record<string, string> = { rapazes: " · Só os rapazes", mocas: " · Só as moças" };
 
 interface Announcement {
   id: string;
@@ -38,6 +47,7 @@ interface Announcement {
   content: string;
   priority: string;
   target_company_id: string | null;
+  target_group?: Audience | null;
   created_at: string;
   likes_count?: number;
   profiles?: { full_name: string } | null;
@@ -73,6 +83,7 @@ export function CounselorPanel() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [priority, setPriority] = useState<Priority>("normal");
+  const [audience, setAudience] = useState<Audience>("todos");
   const [posting, setPosting] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
 
@@ -101,7 +112,7 @@ export function CounselorPanel() {
       const supabase = createClient();
       const [comp, members, ann, pics, whatsappRes] = await Promise.all([
         supabase.from("companies").select("*").eq("id", companyId).single(),
-        supabase.from("profiles").select("id, full_name, room, stake, phone").eq("company_id", companyId).eq("role", "jovem").order("full_name"),
+        supabase.from("profiles").select("id, full_name, room, stake, phone, gender").eq("company_id", companyId).eq("role", "jovem").order("full_name"),
         fetch(`/api/announcements?company_id=${encodeURIComponent(companyId)}&_t=${Date.now()}`).then(readJson),
         fetch("/api/profile/photo/company", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { data: {} })),
         fetch("/api/companies/whatsapp", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
@@ -143,12 +154,13 @@ export function CounselorPanel() {
         await fetch("/api/announcements", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: title.trim(), content: content.trim(), priority, category: "Companhia", target_company_id: companyId }),
+          body: JSON.stringify({ title: title.trim(), content: content.trim(), priority, category: "Companhia", target_company_id: companyId, target_group: audience }),
         })
       );
       setTitle("");
       setContent("");
       setPriority("normal");
+      setAudience("todos");
       setComposeOpen(false);
       setTab("recados");
       await load();
@@ -337,8 +349,24 @@ export function CounselorPanel() {
                     {youth.length === 0 ? "Nenhum jovem designado ainda." : "Ninguém encontrado com essa busca."}
                   </p>
                 ) : (
-                  <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-                    {filtered.map((y) => {
+                  <div className="space-y-4">
+                    {([
+                      ["rapazes", "Rapazes", filtered.filter((y) => y.gender === "masculino")],
+                      ["mocas", "Moças", filtered.filter((y) => y.gender === "feminino")],
+                      ["sem", "Sem grupo definido", filtered.filter((y) => !y.gender)],
+                    ] as const).map(([key, label, list]) =>
+                      list.length === 0 ? null : (
+                        <div key={key}>
+                          <h3 className="mb-2 px-1 text-sm font-semibold text-slate-700 dark:text-slate-300">
+                            {label} <span className="fsy-figure font-normal text-slate-500">({list.length})</span>
+                          </h3>
+                          {key === "sem" && (
+                            <p className="mb-2 px-1 text-xs text-slate-600 dark:text-slate-400">
+                              A coordenação define rapaz ou moça ao vincular a inscrição ou em Contas. Até lá, eles só recebem avisos para a companhia toda.
+                            </p>
+                          )}
+                          <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                    {list.map((y) => {
                       const phone = y.phone?.replace(/\D/g, "") || null;
                       return (
                         <li key={y.id} className="flex items-center gap-3 px-4 py-3">
@@ -362,7 +390,11 @@ export function CounselorPanel() {
                         </li>
                       );
                     })}
-                  </ul>
+                          </ul>
+                        </div>
+                      )
+                    )}
+                  </div>
                 )}
               </section>
             ) : (
@@ -378,6 +410,7 @@ export function CounselorPanel() {
                             <p className="text-sm text-slate-600 dark:text-slate-300">
                               {n.profiles?.full_name || "Consultor"} · {relativeTime(n.created_at)}
                               {n.priority === "urgent" ? " · Urgente" : n.priority === "important" ? " · Importante" : ""}
+                              {AUDIENCE_NOTE[n.target_group ?? "todos"] ?? ""}
                             </p>
                             <h3 className="mt-0.5 text-[17px] font-semibold text-slate-950 dark:text-white">{n.title}</h3>
                             <p className="mt-1 whitespace-pre-line text-[15px] text-slate-800 dark:text-slate-200">{n.content}</p>
@@ -408,6 +441,24 @@ export function CounselorPanel() {
             </DialogHeader>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" required minLength={2} maxLength={150} aria-label="Título" className="h-12" />
             <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Mensagem" required minLength={2} maxLength={5000} aria-label="Mensagem" className="min-h-32" />
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Quem recebe</p>
+              <div role="radiogroup" aria-label="Quem recebe" className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800 sm:grid sm:grid-cols-3 sm:rounded-full">
+                {AUDIENCES.map((a) => (
+                  <button
+                    key={a.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={audience === a.value}
+                    onClick={() => setAudience(a.value)}
+                    className={cn("min-h-11 min-w-[6rem] flex-1 rounded-xl px-2.5 py-1.5 text-sm font-medium whitespace-normal break-words sm:rounded-full", audience === a.value ? "bg-white text-slate-950 shadow-sm dark:bg-slate-950 dark:text-white" : "text-slate-600 dark:text-slate-300")}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="-mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Prioridade</p>
             <div role="radiogroup" aria-label="Prioridade" className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800 sm:grid sm:grid-cols-3 sm:rounded-full">
               {PRIORITIES.map((p) => (
                 <button
