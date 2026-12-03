@@ -1,23 +1,22 @@
 {
     "applicationId":  "br.com.fsyrp2.app",
-    "versionName":  "1.4.0",
-    "versionCode":  10,
+    "versionName":  "1.4.1",
+    "versionCode":  11,
     "minSdk":  26,
     "targetSdk":  35,
     "compileSdk":  35,
-    "apkFileName":  "fsy-rp2-2027-v1.4.0-release.apk",
-    "sizeBytes":  10567363,
-    "sha256":  "36547b1328de43c9633db9c12728211d30c22a47a16d4377d6ef45e46f83e1d7",
+    "apkFileName":  "fsy-rp2-2027-v1.4.1-release.apk",
+    "sizeBytes":  10619908,
+    "sha256":  "1406b40a0f8e9aea38be3ea678d42f2191ce6ccf94cebd236a00e2e24502b26d",
     "signingSchemes":  [
                            "v2",
                            "v3"
                        ],
     "signerCertificateSha256":  "c3c9fd79cec0e893c8853344eca458a0f472265caaec3491bfff12367df8852c",
-    "builtAtIso":  "2026-12-03T15:34:29.0482755Z",
+    "builtAtIso":  "2026-12-03T16:43:13.5181230Z",
     "releaseNotesPtBr":  [
-                             "Companhias: cada consultor escolhe se cuida dos rapazes ou das moças.",
-                             "Avisos da companhia para todos, só rapazes ou só moças.",
-                             "Nova aba Vínculos: a gestão confirma quando a inscrição e a conta são a mesma pessoa.",
-                             "Fichas dos jovens em português e mais fáceis de ler."
+                             "Widgets novos: mudam sozinhos a cada atividade, com Agora e barra de andamento, agenda do dia, avisos novos e o novo widget Minha companhia.",
+                             "Agenda nova: cores e ícones por tipo de atividade e destaque do que está acontecendo agora.",
+                             "Início com o Instagram do FSY: stories e posts direto no app."
                          ]
 }
