@@ -358,7 +358,7 @@ export function CounselorPanel() {
                       list.length === 0 ? null : (
                         <div key={key}>
                           <h3 className="mb-2 px-1 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            {label} <span className="fsy-figure font-normal text-slate-500">({list.length})</span>
+                            {label} <span className="fsy-figure font-normal text-slate-500 dark:text-slate-400">({list.length})</span>
                           </h3>
                           {key === "sem" && (
                             <p className="mb-2 px-1 text-xs text-slate-600 dark:text-slate-400">
