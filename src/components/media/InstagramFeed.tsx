@@ -9,17 +9,17 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { isLongCaption, tokenizeCaption } from "@/lib/media/caption";
 import type { InstagramPost } from "@/types/instagram";
 
-const OFFICIAL_URL = "https://www.instagram.com/fsy_ribeiraopreto/";
+export const OFFICIAL_URL = "https://www.instagram.com/fsy_ribeiraopreto/";
 const DEFAULT_FEED = "KjHNorrOyv2vHpAmLE0F";
-const controlClass = "inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#005E7C] dark:text-[#7DE3F4] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#007DA5]/30 whitespace-normal break-words [overflow-wrap:anywhere]";
+export const controlClass = "inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#005E7C] dark:text-[#7DE3F4] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#007DA5]/30 whitespace-normal break-words [overflow-wrap:anywhere]";
 
-function Caption({ text }: { text: string }) {
+export function Caption({ text }: { text: string }) {
   return <>{tokenizeCaption(text).map((token, index) => token.type === "text"
     ? <React.Fragment key={index}>{token.value}</React.Fragment>
     : <a key={index} href={token.href} target="_blank" rel="noopener noreferrer" className="text-[#005E7C] dark:text-[#7DE3F4] underline underline-offset-4 focus-visible:outline focus-visible:outline-2">{token.value}</a>)}</>;
 }
 
-function PostImage({ post, full = false }: { post: InstagramPost; full?: boolean }) {
+export function PostImage({ post, full = false }: { post: InstagramPost; full?: boolean }) {
   const [failed, setFailed] = useState(false);
   return <div className={`relative w-full bg-slate-100 dark:bg-slate-800 ${full ? "h-[30dvh] sm:h-[45dvh]" : "aspect-square"}`}>
     {post.imageUrl && !failed ? <Image src={post.imageUrl} alt={`Publicação de @${post.authorHandle}`} fill unoptimized sizes="(max-width: 640px) 100vw, 50vw" className="object-contain" onError={() => setFailed(true)} />
@@ -37,12 +37,7 @@ function PostCard({ post }: { post: InstagramPost }) {
         <PostImage post={post} />
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-2xl motion-reduce:animate-none">
-        <DialogTitle className="pr-12 leading-normal">Publicação de @{post.authorHandle}</DialogTitle>
-        <PostImage post={post} full />
-        <div role="region" aria-label="Legenda integral da publicação" tabIndex={0} className="max-h-[30dvh] overflow-y-auto whitespace-pre-line break-words p-1 text-base leading-relaxed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007DA5] [overflow-wrap:anywhere]">
-          <Caption text={post.caption || "Publicação sem legenda."} />
-        </div>
-        <a href={post.postUrl || OFFICIAL_URL} target="_blank" rel="noopener noreferrer" className={controlClass}>Abrir original no Instagram <ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
+        <PostDialogBody post={post} />
       </DialogContent>
     </Dialog>
     <div className="space-y-2 p-3">
@@ -54,7 +49,8 @@ function PostCard({ post }: { post: InstagramPost }) {
   </article>;
 }
 
-export function InstagramFeed() {
+/** Carrega as publicações do perfil oficial (mesma fonte para Fotos e Início). */
+export function useInstagramPosts() {
   const [posts, setPosts] = useState<InstagramPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -80,9 +76,26 @@ export function InstagramFeed() {
     startTransition(() => { void load(); });
     return () => controller.abort();
   }, [attempt]);
+  return { posts, loading, failed, retry: () => setAttempt((a) => a + 1) };
+}
+
+/** Diálogo com a publicação inteira: imagem, legenda completa e link para o original. */
+export function PostDialogBody({ post }: { post: InstagramPost }) {
+  return <>
+    <DialogTitle className="pr-12 leading-normal">Publicação de @{post.authorHandle}</DialogTitle>
+    <PostImage post={post} full />
+    <div role="region" aria-label="Legenda integral da publicação" tabIndex={0} className="max-h-[30dvh] overflow-y-auto whitespace-pre-line break-words p-1 text-base leading-relaxed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007DA5] [overflow-wrap:anywhere]">
+      <Caption text={post.caption || "Publicação sem legenda."} />
+    </div>
+    <a href={post.postUrl || OFFICIAL_URL} target="_blank" rel="noopener noreferrer" className={controlClass}>Abrir original no Instagram <ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
+  </>;
+}
+
+export function InstagramFeed() {
+  const { posts, loading, failed, retry } = useInstagramPosts();
   return <div className="space-y-4" aria-busy={loading}>
     {loading && <p role="status" className="text-sm text-muted-foreground">Carregando publicações…</p>}
-    {failed && <div role="status"><p className="text-sm text-muted-foreground">Não foi possível carregar as publicações. Você pode acessar o perfil oficial.</p><button type="button" onClick={() => setAttempt(attempt + 1)} className={controlClass}>Tentar novamente</button></div>}
+    {failed && <div role="status"><p className="text-sm text-muted-foreground">Não foi possível carregar as publicações. Você pode acessar o perfil oficial.</p><button type="button" onClick={retry} className={controlClass}>Tentar novamente</button></div>}
     {!loading && !failed && posts.length === 0 && <p className="text-sm text-muted-foreground">As publicações estão disponíveis no perfil oficial do FSY Ribeirão Preto.</p>}
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{posts.map(post => <PostCard key={post.id} post={post} />)}</div>
     <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" className={controlClass}>

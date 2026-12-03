@@ -25,7 +25,7 @@ for (const item of report) {
     if (item.privateLinks?.length) failures.push(`${context}: entrada de gestão exposta ao jovem`);
     if (item.internalSchedule) failures.push(`${context}: atividade interna exposta ao jovem`);
     if (item.customization) failures.push(`${context}: personalização removida reapareceu`);
-    if (item.instagramOnHome) failures.push(`${context}: Instagram deve estar em Fotos`);
+    if (item.url === '/dashboard' && !item.instagramOnHome) failures.push(`${context}: Instagram deve aparecer no Início`);
     if (item.route.startsWith('/schedule') && item.dayTabs?.length !== 5) failures.push(`${context}: jovem deve ver somente os cinco dias`);
     assert.deepEqual(item.navigation?.map((link) => link.href), ['/dashboard', '/schedule', '/announcements', '/mais'], `${context}: quatro destinos principais`);
   }

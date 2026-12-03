@@ -15,6 +15,7 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 ScheduleReminderScheduler.replanFromCachedSnapshot(context)
+                br.com.fsyrp2.app.widget.WidgetClock.scheduleNext(context)
             }
 
             ACTION_FIRE_REMINDER -> {

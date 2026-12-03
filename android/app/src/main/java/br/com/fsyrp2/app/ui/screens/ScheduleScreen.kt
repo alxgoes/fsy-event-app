@@ -54,6 +54,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -91,9 +92,17 @@ private data class DayOption(
     val dayNumber: String,
     val title: String,
     val spoken: String,
+    val dressCode: String,
 )
 
-private data class CategoryStyle(val label: String, val color: Color, val staffOnly: Boolean)
+private data class CategoryStyle(
+    val label: String,
+    val color: Color,
+    val staffOnly: Boolean,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    /** Texto do selo e do ícone: escuro no tema claro e claro no escuro (contraste AA). */
+    val ink: Color,
+)
 
 /**
  * Atividades para todos: uma cor por tipo (as mesmas do site). Atividades só da equipe: cinza,
@@ -103,16 +112,17 @@ private data class CategoryStyle(val label: String, val color: Color, val staffO
 private fun categoryStyle(item: ScheduleItem): CategoryStyle {
     val normalized = ScheduleDays.normalizeCategory(item.category)
     val staffOnly = ScheduleVisibility.isStaffOnly(item)
-    val color = when {
-        staffOnly -> Color(0xFF94A3B8)
-        normalized == "Espiritual" -> Color(0xFF007DA5)
-        normalized == "Alimentação" -> Color(0xFF93C742)
-        normalized == "Show" || normalized == "Baile" -> Color(0xFFFC4E6D)
-        normalized == "Atividade" -> Color(0xFFF68D2E)
-        normalized == "Logística" -> Color(0xFF01B6D1)
-        else -> Color(0xFFFFB81C)
+    val dark = br.com.fsyrp2.app.ui.theme.FsyPalette.Extended.isDark
+    fun ink(light: Long, darkInk: Long) = Color(if (dark) darkInk else light)
+    return when {
+        staffOnly -> CategoryStyle(normalized, Color(0xFF94A3B8), true, FsyIcons.Lock, ink(0xFF334155, 0xFFE2E8F0))
+        normalized == "Espiritual" -> CategoryStyle(normalized, Color(0xFF007DA5), false, FsyIcons.BookOpen, ink(0xFF005E7C, 0xFF7DE3F4))
+        normalized == "Alimentação" -> CategoryStyle(normalized, Color(0xFF93C742), false, FsyIcons.Utensils, ink(0xFF3F6212, 0xFFD9F99D))
+        normalized == "Show" || normalized == "Baile" -> CategoryStyle(normalized, Color(0xFFFC4E6D), false, FsyIcons.Music, ink(0xFFBE123C, 0xFFFECDD3))
+        normalized == "Atividade" -> CategoryStyle(normalized, Color(0xFFF68D2E), false, FsyIcons.Users, ink(0xFF9A3412, 0xFFFED7AA))
+        normalized == "Logística" -> CategoryStyle(normalized, Color(0xFF01B6D1), false, FsyIcons.ClipboardList, ink(0xFF0E7490, 0xFFA5F3FC))
+        else -> CategoryStyle(normalized, Color(0xFFFFB81C), false, FsyIcons.Sparkles, ink(0xFF854D0E, 0xFFFFE48A))
     }
-    return CategoryStyle(normalized, color, staffOnly)
 }
 
 @Composable
@@ -126,12 +136,12 @@ fun ScheduleScreen(appState: FsyAppState) {
 
     val dayOptions = remember(isStaff) {
         buildList {
-            if (isStaff) add(DayOption("dia0", "Sex", "05", "Treinamento da equipe", "Sexta, 5 de fevereiro"))
-            add(DayOption("dia1", "Sáb", "06", "Chegada e abertura", "Sábado, 6 de fevereiro"))
-            add(DayOption("dia2", "Dom", "07", "Domingo de devoção", "Domingo, 7 de fevereiro"))
-            add(DayOption("dia3", "Seg", "08", "Aulas e atividades", "Segunda, 8 de fevereiro"))
-            add(DayOption("dia4", "Ter", "09", "Show de variedades e testemunhos", "Terça, 9 de fevereiro"))
-            add(DayOption("dia5", "Qua", "10", "Encerramento e partida", "Quarta, 10 de fevereiro"))
+            if (isStaff) add(DayOption("dia0", "Sex", "05", "Treinamento da equipe", "Sexta, 5 de fevereiro", "Roupa casual"))
+            add(DayOption("dia1", "Sáb", "06", "Chegada e abertura", "Sábado, 6 de fevereiro", "Roupa casual"))
+            add(DayOption("dia2", "Dom", "07", "Domingo de devoção", "Domingo, 7 de fevereiro", "Roupa de domingo"))
+            add(DayOption("dia3", "Seg", "08", "Aulas e atividades", "Segunda, 8 de fevereiro", "Camiseta da Equipe FSY"))
+            add(DayOption("dia4", "Ter", "09", "Show de variedades e testemunhos", "Terça, 9 de fevereiro", "Camiseta da Equipe FSY de manhã · Roupa de domingo à tarde e à noite"))
+            add(DayOption("dia5", "Qua", "10", "Encerramento e partida", "Quarta, 10 de fevereiro", "Camiseta da Equipe FSY"))
         }
     }
 
@@ -288,10 +298,12 @@ fun ScheduleScreen(appState: FsyAppState) {
                 contentPadding = PaddingValues(start = FsyGutter, end = FsyGutter, top = 14.dp, bottom = 24.dp),
             ) {
                 item(key = "day-title") {
-                    Text(
-                        text = day?.title ?: EventCalendar.DAY_LABELS[dayKey].orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(bottom = 12.dp),
+                    DayHeroCard(
+                        spoken = day?.spoken.orEmpty(),
+                        title = day?.title ?: EventCalendar.DAY_LABELS[dayKey].orEmpty(),
+                        dressCode = day?.dressCode,
+                        count = appState.scheduleItems.count { it.dayKey == dayKey },
+                        modifier = Modifier.padding(bottom = 16.dp),
                     )
                 }
                 when {
@@ -401,15 +413,62 @@ private fun TimelineEntry(
                 Box(Modifier.width(2.dp).weight(1f).background(if (isLast) Color.Transparent else rail))
             }
         }
-        // Cartão
+        // Cartão: faixa e ícone na cor da categoria; "só equipe" fica neutro e tracejado; "agora" em azul.
+        val cardShape = RoundedCornerShape(22.dp)
+        val outline = MaterialTheme.colorScheme.outlineVariant
         Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-            border = BorderStroke(if (isFocused) 2.dp else 1.dp, if (isCurrent || isFocused) primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant),
+            shape = cardShape,
+            color = when {
+                isCurrent -> Color.Transparent
+                cat.staffOnly -> MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                else -> MaterialTheme.colorScheme.surface
+            },
+            border = when {
+                isFocused -> BorderStroke(2.dp, primary.copy(alpha = 0.6f))
+                isCurrent || cat.staffOnly -> null
+                else -> BorderStroke(1.dp, outline)
+            },
+            shadowElevation = if (isCurrent || cat.staffOnly) 0.dp else 1.dp,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 6.dp, bottom = 10.dp),
+                .padding(start = 6.dp, bottom = 12.dp)
+                .then(
+                    if (cat.staffOnly && !isCurrent && !isFocused) Modifier.drawBehind {
+                        drawRoundRect(
+                            color = outline,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                width = 1.5.dp.toPx(),
+                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+                            ),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()),
+                        )
+                    } else Modifier
+                ),
         ) {
+          Box(
+              modifier = if (isCurrent) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF007DA5), Color(0xFF005E7C)))) else Modifier,
+          ) {
+            if (!isCurrent && !cat.staffOnly) {
+                Box(Modifier.matchParentSize().padding(end = 0.dp)) {
+                    Box(Modifier.width(5.dp).fillMaxHeight().background(cat.color))
+                }
+            }
+            val onCard = if (isCurrent) Color.White else MaterialTheme.colorScheme.onSurface
+            val mutedOnCard = if (isCurrent) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant
+          Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(start = if (!isCurrent && !cat.staffOnly) 15.dp else 12.dp, top = 12.dp)) {
+            // Celular estreito (< 360 dp): sem o ícone, para título e "Lembrar" caberem inteiros.
+            val showIcon = !cat.staffOnly && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 360
+            if (showIcon) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isCurrent) Color.White.copy(alpha = 0.16f) else cat.color.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(cat.icon, contentDescription = null, tint = if (isCurrent) Color(0xFFFFE48A) else cat.ink, modifier = Modifier.size(20.dp))
+                }
+            }
             Column(
                 modifier = Modifier
                     .then(
@@ -419,7 +478,7 @@ private fun TimelineEntry(
                         ) { expanded = !expanded } else Modifier
                     )
                     .animateContentSize()
-                    .padding(start = 14.dp, top = 12.dp, bottom = 6.dp, end = 6.dp),
+                    .padding(start = if (showIcon) 12.dp else 2.dp, bottom = 6.dp, end = 6.dp),
             ) {
                 if (largeText) {
                     Text(
@@ -435,44 +494,71 @@ private fun TimelineEntry(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (isCurrent) {
-                        Text("Agora", style = MaterialTheme.typography.labelMedium, color = primary, fontWeight = FontWeight.Bold)
-                        Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(cat.color))
-                    Text(cat.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (cat.staffOnly) {
                         Text(
-                            text = "Só equipe",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                            "Acontecendo agora",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF0F172A),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(CircleShape).background(Color(0xFFFFE48A)).padding(horizontal = 10.dp, vertical = 2.dp),
                         )
                     }
                 }
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+                    color = onCard,
+                    modifier = Modifier.padding(top = if (isCurrent) 4.dp else 0.dp, end = 8.dp),
                 )
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 6.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    isCurrent -> Color.White.copy(alpha = 0.16f)
+                                    cat.staffOnly -> MaterialTheme.colorScheme.surfaceVariant
+                                    else -> cat.color.copy(alpha = 0.16f)
+                                }
+                            )
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    ) {
+                        if (cat.staffOnly) Icon(FsyIcons.Lock, contentDescription = null, tint = if (isCurrent) Color.White else cat.ink, modifier = Modifier.size(12.dp))
+                        Text(
+                            text = if (cat.staffOnly) "Só equipe" else cat.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isCurrent) Color.White else cat.ink,
+                        )
+                    }
+                    durationLabel(item)?.let { d ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(FsyIcons.Clock, contentDescription = null, tint = mutedOnCard, modifier = Modifier.size(14.dp))
+                            Text(d, style = MaterialTheme.typography.labelMedium.merge(TabularTextStyle), color = mutedOnCard)
+                        }
+                    }
+                }
                 if (item.location.isNotBlank()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(top = 2.dp),
                     ) {
-                        Icon(FsyIcons.MapPin, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                        Text(item.location, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(FsyIcons.MapPin, contentDescription = null, tint = mutedOnCard, modifier = Modifier.size(14.dp))
+                        Text(item.location, style = MaterialTheme.typography.bodySmall, color = mutedOnCard)
                     }
                 }
                 AnimatedVisibility(visible = expanded && hasDescription) {
                     Text(
                         text = item.description.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = mutedOnCard,
                         modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                     )
                 }
@@ -485,17 +571,17 @@ private fun TimelineEntry(
                             Icon(
                                 imageVector = if (expanded) FsyIcons.ChevronDown else FsyIcons.ChevronRight,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = mutedOnCard,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
                                 text = if (expanded) "Menos" else "Detalhes",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = mutedOnCard,
                                 modifier = Modifier.padding(start = 4.dp),
                             )
                         }
-                        ReminderToggle(isSet = isReminderSet, title = item.title, onClick = { onToggleReminder(item, isReminderSet) })
+                        ReminderToggle(isSet = isReminderSet, title = item.title, onClick = { onToggleReminder(item, isReminderSet) }, onLive = isCurrent)
                     }
                 } else {
                     Row(
@@ -506,28 +592,95 @@ private fun TimelineEntry(
                             Icon(
                                 imageVector = if (expanded) FsyIcons.ChevronDown else FsyIcons.ChevronRight,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = mutedOnCard,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
                                 text = if (expanded) "Menos" else "Detalhes",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = mutedOnCard,
                                 modifier = Modifier.padding(start = 4.dp),
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        ReminderToggle(isSet = isReminderSet, title = item.title, onClick = { onToggleReminder(item, isReminderSet) })
+                        ReminderToggle(isSet = isReminderSet, title = item.title, onClick = { onToggleReminder(item, isReminderSet) }, onLive = isCurrent)
                     }
                 }
+            }
+          }
+          }
+        }
+    }
+}
+
+private fun durationLabel(item: ScheduleItem): String? {
+    fun mins(t: String) = t.take(5).split(":").takeIf { it.size == 2 }?.let { (h, m) -> h.toIntOrNull()?.let { hh -> m.toIntOrNull()?.let { hh * 60 + it } } }
+    val start = mins(item.startTime) ?: return null
+    val end = mins(item.endTime) ?: return null
+    val d = end - start
+    if (d <= 0) return null
+    val h = d / 60
+    val m = d % 60
+    return if (h > 0) (if (m > 0) "${h}h" + m.toString().padStart(2, '0') else "${h}h") else "$m min"
+}
+
+/** Cabeçalho do dia: data, tema, traje e quantas atividades, no azul oficial com o arco da marca. */
+@Composable
+private fun DayHeroCard(spoken: String, title: String, dressCode: String?, count: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF007DA5), Color(0xFF005E7C))))
+            .drawBehind {
+                // Arco do sistema gráfico 2027, discreto no canto.
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 12.dp.toPx())
+                val r = size.height * 0.75f
+                drawArc(
+                    color = Color(0xFFFFE48A).copy(alpha = 0.16f),
+                    startAngle = 180f, sweepAngle = 180f, useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width - r * 1.3f, size.height * 0.08f),
+                    size = androidx.compose.ui.geometry.Size(r, r * 1.6f),
+                    style = stroke,
+                )
+            }
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (spoken.isNotBlank()) Text(spoken, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.88f))
+            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 4.dp),
+            ) {
+                if (!dressCode.isNullOrBlank()) HeroChip(FsyIcons.UserRound, dressCode)
+                if (count > 0) HeroChip(FsyIcons.CalendarDays, if (count == 1) "1 atividade" else "$count atividades")
             }
         }
     }
 }
 
 @Composable
-private fun ReminderToggle(isSet: Boolean, title: String, onClick: () -> Unit) {
-    val tint = if (isSet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+private fun HeroChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
+    }
+}
+
+@Composable
+private fun ReminderToggle(isSet: Boolean, title: String, onClick: () -> Unit, onLive: Boolean = false) {
+    val tint = when {
+        onLive -> Color.White
+        isSet -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))

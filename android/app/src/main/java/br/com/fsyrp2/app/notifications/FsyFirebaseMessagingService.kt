@@ -53,6 +53,8 @@ class FsyPushWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 return Result.success()
             }
             val id = inputData.getString("announcementId") ?: return Result.success()
+            // Aviso novo: o widget de avisos também se atualiza (busca na rede, sem mostrar o corpo).
+            runCatching { br.com.fsyrp2.app.widget.FsyWidgetManager.requestRefresh(applicationContext) }
             val announcement = api.fetchAnnouncements(session).firstOrNull { it.id == id } ?: return Result.success()
             if (!validBinding()) return Result.success()
             val prefs = store.loadNotificationPreferences(session.userId)

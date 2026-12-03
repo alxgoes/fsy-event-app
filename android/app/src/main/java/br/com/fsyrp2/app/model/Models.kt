@@ -1094,6 +1094,32 @@ data class WidgetSnapshotDto(
     val urgentAnnouncementCount: Int? = null,
     /** Só equipe vê atividades "Equipe" no widget; o atualizador em segundo plano respeita isto. */
     val isStaff: Boolean = false,
+    /** Últimos avisos visíveis (só título, nunca o corpo), do mais novo para o mais antigo. */
+    val announcements: List<WidgetAnnouncementDto> = emptyList(),
+    /** Avisos ainda não lidos neste aparelho; nulo quando não houve leitura nova. */
+    val unreadAnnouncementCount: Int? = null,
+    /** Companhia sem dados sensíveis: sem telefone, sem quarto de ninguém. */
+    val company: WidgetCompanyDto? = null,
+)
+
+@Serializable
+data class WidgetAnnouncementDto(
+    val id: String,
+    val title: String,
+    val isUrgent: Boolean = false,
+    val createdAt: String = "",
+    val isRead: Boolean = false,
+)
+
+@Serializable
+data class WidgetCompanyDto(
+    val name: String,
+    val colorHex: String? = null,
+    val motto: String? = null,
+    /** Só o primeiro nome de cada consultor. */
+    val counselorFirstNames: List<String> = emptyList(),
+    /** Local de reunião da companhia (campo "sala"). Não é quarto. */
+    val meetingPlace: String? = null,
 )
 
 
