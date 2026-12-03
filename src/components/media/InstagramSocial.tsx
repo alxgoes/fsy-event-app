@@ -72,7 +72,6 @@ export function InstagramStories({ posts, loading }: { posts: InstagramPost[]; l
               <li key={post.id} className="shrink-0">
                 <Dialog>
                   <DialogTrigger
-                    aria-label={`Ampliar publicação de @${post.authorHandle}`}
                     className="flex w-[4.75rem] flex-col items-center gap-1.5 rounded-2xl transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#007DA5]/30 motion-reduce:transition-none"
                   >
                     <span className={cn("rounded-full p-[3px]", RING)}>
@@ -81,6 +80,8 @@ export function InstagramStories({ posts, loading }: { posts: InstagramPost[]; l
                       </span>
                     </span>
                     <span className="w-full truncate text-center text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {/* Nome acessível inclui o texto visível (a data), como pede o WCAG 2.5.3. */}
+                      <span className="sr-only">Ver publicação de @{post.authorHandle}, </span>
                       {post.publishedAt ? relativeTime(post.publishedAt) : "Novo"}
                     </span>
                   </DialogTrigger>
