@@ -545,6 +545,18 @@ class FsyAppState(
         if (updated.size == readAnnouncementIds.size) return
         readAnnouncementIds = updated
         keyStore.saveReadAnnouncementIds(current.userId, updated)
+        // O widget de avisos mostra os não lidos: atualiza na hora, sem rede.
+        val unread = announcements.count { it.id !in updated }
+        scope.launch(Dispatchers.IO) {
+            val snap = keyStore.loadWidgetSnapshot()?.takeIf { it.userId == current.userId } ?: return@launch
+            keyStore.saveWidgetSnapshot(
+                snap.copy(
+                    unreadAnnouncementCount = unread,
+                    announcements = snap.announcements.map { it.copy(isRead = it.isRead || it.id in updated) },
+                )
+            )
+            FsyWidgetManager.updateAllWidgets(appContext)
+        }
     }
 
     // --- Sessão ------------------------------------------------------------------------------
@@ -1023,25 +1035,14 @@ class FsyAppState(
         loadedAnnouncements: List<Announcement>?,
         loadedCompany: Company?,
     ) {
-        val snapshot = WidgetSnapshotDto(
+        val snapshot = br.com.fsyrp2.app.widget.WidgetModel.snapshot(
             userId = validSession.userId,
-            companyName = loadedCompany?.name,
-            updatedAtEpochMs = System.currentTimeMillis(),
-            visibleAnnouncementCount = loadedAnnouncements?.size,
-            urgentAnnouncementCount = loadedAnnouncements?.count { it.isUrgent },
             isStaff = effectiveRole.isStaff,
-            activities = schedule
-                .map {
-                    WidgetActivitySummaryDto(
-                        id = it.id,
-                        dayKey = it.dayKey,
-                        startTime = it.startTime,
-                        endTime = it.endTime,
-                        title = it.title,
-                        location = it.location,
-                        category = it.normalizedCategory,
-                    )
-                }
+            schedule = schedule,
+            announcements = loadedAnnouncements,
+            readIds = readAnnouncementIds,
+            company = loadedCompany,
+            previous = keyStore.loadWidgetSnapshot()?.takeIf { it.userId == validSession.userId },
         )
         keyStore.saveWidgetSnapshot(snapshot)
         replanReminders()

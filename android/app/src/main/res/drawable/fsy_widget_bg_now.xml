@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fundo azul oficial dos widgets "Agora" e "Contagem" (degradê do site). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#FF007DA5" android:endColor="#FF005E7C" />
+    <corners android:radius="@dimen/fsy_widget_radius" />
+</shape>
