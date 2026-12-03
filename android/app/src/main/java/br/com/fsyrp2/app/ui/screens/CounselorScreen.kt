@@ -51,6 +51,8 @@ fun CounselorScreen(appState: FsyAppState) {
     var newAnnTitle by remember { mutableStateOf("") }
     var newAnnContent by remember { mutableStateOf("") }
     var newAnnUrgent by remember { mutableStateOf(false) }
+    // Quem recebe: companhia toda, só os rapazes ou só as moças.
+    var newAnnAudience by remember { mutableStateOf("todos") }
     var isPublishingAnn by remember { mutableStateOf(false) }
 
     var youthSearch by remember { mutableStateOf("") }
@@ -429,6 +431,17 @@ fun CounselorScreen(appState: FsyAppState) {
                             }
 
                             Spacer(Modifier.height(8.dp))
+                            Text("Quem recebe", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(4.dp))
+                            val audiences = listOf("todos", "rapazes", "mocas")
+                            FsySegmentedSelector(
+                                options = listOf("Todos", "Rapazes", "Moças"),
+                                selectedIndex = audiences.indexOf(newAnnAudience).coerceAtLeast(0),
+                                onSelect = { newAnnAudience = audiences[it] },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            Spacer(Modifier.height(8.dp))
 
                             FsyButton(
                                 onClick = {
@@ -444,12 +457,18 @@ fun CounselorScreen(appState: FsyAppState) {
                                                 put("content", newAnnContent.trim())
                                                 put("priority", if (newAnnUrgent) "urgent" else "normal")
                                                 put("target_company_id", company.id)
+                                                put("target_group", newAnnAudience)
                                             }
                                             appState.apiClient.saveAnnouncement(s, isNew = true, body = body)
                                             newAnnTitle = ""
                                             newAnnContent = ""
                                             newAnnUrgent = false
-                                            actionFeedback = "Aviso publicado e enviado para a companhia!"
+                                            actionFeedback = when (newAnnAudience) {
+                                                "rapazes" -> "Aviso publicado e enviado para os rapazes da companhia!"
+                                                "mocas" -> "Aviso publicado e enviado para as moças da companhia!"
+                                                else -> "Aviso publicado e enviado para a companhia!"
+                                            }
+                                            newAnnAudience = "todos"
                                             appState.refreshCoreData()
                                         } catch (e: Exception) {
                                             actionError = e.message ?: "Erro ao publicar aviso."
@@ -465,7 +484,7 @@ fun CounselorScreen(appState: FsyAppState) {
                             ) {
                                 Icon(FsyIcons.Plus, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (isPublishingAnn) "Publicando..." else "Publicar aviso para a companhia")
+                                Text(if (isPublishingAnn) "Publicando..." else "Publicar aviso")
                             }
                         }
                     },
@@ -512,6 +531,12 @@ fun CounselorScreen(appState: FsyAppState) {
                                                         text = ann.content,
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    Text(
+                                                        text = br.com.fsyrp2.app.model.CompanyGroups.audienceLabel(ann.targetGroup) ?: "Companhia toda",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        fontWeight = FontWeight.SemiBold,
                                                     )
                                                 }
                                                 IconButton(
@@ -565,8 +590,27 @@ fun CounselorScreen(appState: FsyAppState) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
+                        val sections = listOf(
+                            "Rapazes" to filteredYouth.filter { it.gender == "masculino" },
+                            "Moças" to filteredYouth.filter { it.gender == "feminino" },
+                            "Sem grupo definido" to filteredYouth.filter { it.gender != "masculino" && it.gender != "feminino" },
+                        ).filter { it.second.isNotEmpty() }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            filteredYouth.forEach { youth ->
+                          sections.forEach { (sectionTitle, sectionYouth) ->
+                            Text(
+                                text = "$sectionTitle (${sectionYouth.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            if (sectionTitle == "Sem grupo definido") {
+                                Text(
+                                    text = "A gestão define o sexo ao vincular a inscrição ou na conta. Até lá, esses jovens só recebem avisos para a companhia toda.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            sectionYouth.forEach { youth ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     shape = MaterialTheme.shapes.medium,
@@ -600,6 +644,7 @@ fun CounselorScreen(appState: FsyAppState) {
                                     }
                                 }
                             }
+                          }
                         }
                     }
                 }

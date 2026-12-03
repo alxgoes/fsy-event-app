@@ -1,6 +1,7 @@
 "use client";
 
 import React, { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { RegistrationLinks } from "@/components/admin/RegistrationLinks";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ClipboardList, FileDown, FileSpreadsheet, Loader2, RefreshCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,12 @@ import { RegistrationsAuthorizations } from "./RegistrationsAuthorizations";
 import { RegistrationsDetail } from "./RegistrationsDetail";
 import { Metric, Notice, RecordFlags, StatusBadge, btn, displayName, isCancelledRegistration } from "./RegistrationsUi";
 
-type Tab = "list" | "import" | "pdf" | "batches";
+type Tab = "list" | "import" | "pdf" | "links" | "batches";
 const TABS: { id: Tab; label: string }[] = [
   { id: "list", label: "Inscritos" },
   { id: "import", label: "Importar planilha" },
   { id: "pdf", label: "Autorizações" },
+  { id: "links", label: "Vínculos com contas" },
   { id: "batches", label: "Lotes" },
 ];
 
@@ -255,6 +257,8 @@ export function RegistrationsManager() {
               }}
             />
           )}
+
+          {tab === "links" && <RegistrationLinks />}
 
           {tab === "batches" && (
             <RegistrationsBatches batches={data?.batches ?? []} onDeleted={refreshAfterChange} />

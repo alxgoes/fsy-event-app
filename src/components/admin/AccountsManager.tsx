@@ -362,6 +362,8 @@ function DataTab({ account, actorRole, companies, canEdit, canRole, busy, run, p
     stake: account.stake ?? "",
     room: account.room ?? "",
     phone: account.phone ?? "",
+    gender: account.gender ?? "",
+    counselor_group: account.counselor_group ?? "",
   });
   const [nextRole, setNextRole] = useState<Role>(account.role ?? "jovem");
   const assignable = USER_ROLES.filter((r) => r === account.role || canAssignRole(actorRole, account.role ?? "jovem", r));
@@ -374,7 +376,18 @@ function DataTab({ account, actorRole, companies, canEdit, canRole, busy, run, p
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void run("edit", () => patch({ action: "edit", ...form, company_id: form.company_id || null }), "Dados salvos.");
+            void run(
+              "edit",
+              () =>
+                patch({
+                  action: "edit",
+                  ...form,
+                  company_id: form.company_id || null,
+                  gender: form.gender || null,
+                  counselor_group: account.role === "consultor" ? form.counselor_group || null : undefined,
+                }),
+              "Dados salvos."
+            );
           }}
         >
           <Field id="acc-name" label="Nome completo" required className="sm:col-span-2">
@@ -396,6 +409,26 @@ function DataTab({ account, actorRole, companies, canEdit, canRole, busy, run, p
           <Field id="acc-stake" label="Estaca">
             {(a) => <Input {...a} value={form.stake} onChange={set("stake")} autoComplete="off" />}
           </Field>
+          <Field id="acc-gender" label="Sexo (rapazes ou moças da companhia)">
+            {(a) => (
+              <NativeSelect {...a} value={form.gender} onChange={set("gender")}>
+                <option value="">Não definido</option>
+                <option value="masculino">Masculino (rapazes)</option>
+                <option value="feminino">Feminino (moças)</option>
+              </NativeSelect>
+            )}
+          </Field>
+          {account.role === "consultor" && (
+            <Field id="acc-group" label="Cuida de">
+              {(a) => (
+                <NativeSelect {...a} value={form.counselor_group} onChange={set("counselor_group")}>
+                  <option value="">Não definido</option>
+                  <option value="rapazes">Rapazes da companhia</option>
+                  <option value="mocas">Moças da companhia</option>
+                </NativeSelect>
+              )}
+            </Field>
+          )}
           <Field id="acc-phone" label="Celular">
             {(a) => <Input {...a} type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} autoComplete="off" />}
           </Field>

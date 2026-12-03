@@ -14,6 +14,9 @@ export interface AccountSummary {
   stake: string | null;
   room: string | null;
   phone: string | null;
+  /** Sexo (rapazes/moças da companhia) e, para consultores, o lado que cuidam. */
+  gender: "masculino" | "feminino" | null;
+  counselor_group: "rapazes" | "mocas" | null;
   /** Provedores de login vinculados: "email", "google"… */
   providers: string[];
   has_password: boolean;
@@ -62,6 +65,8 @@ export const accountEditSchema = z.object({
   stake: optionalText(120),
   room: optionalText(40),
   phone: optionalText(40),
+  gender: z.enum(["masculino", "feminino"], { message: "Sexo inválido." }).nullable().optional(),
+  counselor_group: z.enum(["rapazes", "mocas"], { message: "Grupo inválido." }).nullable().optional(),
 });
 
 export const accountPatchSchema = z.discriminatedUnion("action", [

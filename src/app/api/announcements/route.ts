@@ -5,10 +5,11 @@ import { hasRole } from "@/lib/auth/permissions";
 import { dispatchAnnouncementPush } from "@/lib/notifications/fcm-dispatcher";
 import type { Identity } from "@/lib/supabase/server";
 import { announcementSchema, announcementUpdateSchema, baseCategory } from "@/types/announcements";
+import { audienceVisibleToYouth } from "@/types/groups";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = "id, title, content, priority, target_company_id, category, created_at, author_id, profiles!author_id(full_name, role)";
+const SELECT = "id, title, content, priority, target_company_id, target_group, category, created_at, author_id, profiles!author_id(full_name, role)";
 const COMPANY_ID = /^[\w-]{1,64}$/;
 const RETRY_DEDUP_WINDOW_MS = 60_000;
 
@@ -58,7 +59,14 @@ export async function GET(request: Request) {
     const { data, error } = await query;
     if (error) return serverError("announcements.get", error);
     const rawRows = data ?? [];
+    // Jovem só vê avisos da companhia para todos ou para o seu grupo (rapazes/moças).
+    let youthGender: string | null = null;
+    if (identity.role === "jovem") {
+      const { data: me } = await supabase.from("profiles").select("gender").eq("id", identity.user.id).maybeSingle();
+      youthGender = (me?.gender as string | null) ?? null;
+    }
     const rows = rawRows.filter((row) => {
+      if (identity.role === "jovem" && row.target_company_id && !audienceVisibleToYouth(row.target_group, youthGender)) return false;
       if (scope && COMPANY_ID.test(scope)) {
         return !row.target_company_id || row.target_company_id === scope;
       }
@@ -219,6 +227,8 @@ export async function POST(request: Request) {
       priority: input.priority,
       category: input.category,
       target_company_id: target,
+      // Público só faz sentido dentro de uma companhia; avisos gerais são sempre para todos.
+      target_group: target ? input.target_group : "todos",
       author_id: identity.user.id,
       updated_at: new Date(nowMs).toISOString(),
     };
@@ -243,7 +253,7 @@ export async function POST(request: Request) {
         action_label: "Novo Comunicado Publicado",
         title: payload.title,
         content: payload.content,
-        details: { priority: payload.priority, category: payload.category, target_company_id: target },
+        details: { priority: payload.priority, category: payload.category, target_company_id: target, target_group: payload.target_group },
       });
     } catch (auditErr) {
       console.error("[api] announcements.audit.exception", auditErr);
@@ -256,6 +266,7 @@ export async function POST(request: Request) {
           priority: payload.priority,
           category: baseCategory(payload.category),
           targetCompanyId: target,
+          targetGroup: payload.target_group,
         });
       } catch (pushErr) {
         console.error("[api] announcements.push.exception", pushErr);

@@ -61,7 +61,13 @@ function Post({ item, unread, onLike }: { item: FeedItem; unread: boolean; onLik
           <p className="truncate text-[15px] font-semibold text-slate-950 dark:text-white">{author}</p>
           <p className="text-sm text-slate-600 dark:text-slate-300">
             {role ? ROLE_LABELS[role] : "Equipe"} · {relativeTime(item.created_at)}
-            {item.target_company_id ? " · sua companhia" : ""}
+            {item.target_company_id
+              ? (item as { target_group?: string }).target_group === "mocas"
+                ? " · para as moças da companhia"
+                : (item as { target_group?: string }).target_group === "rapazes"
+                  ? " · para os rapazes da companhia"
+                  : " · sua companhia"
+              : ""}
           </p>
         </div>
         {unread && <span role="img" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FC4E6D]" aria-label="Novo" />}
