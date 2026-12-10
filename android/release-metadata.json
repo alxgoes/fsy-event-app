@@ -1,22 +1,20 @@
 {
     "applicationId":  "br.com.fsyrp2.app",
-    "versionName":  "1.4.1",
-    "versionCode":  11,
+    "versionName":  "1.4.2",
+    "versionCode":  12,
     "minSdk":  26,
     "targetSdk":  35,
     "compileSdk":  35,
-    "apkFileName":  "fsy-rp2-2027-v1.4.1-release.apk",
-    "sizeBytes":  10619908,
-    "sha256":  "1406b40a0f8e9aea38be3ea678d42f2191ce6ccf94cebd236a00e2e24502b26d",
+    "apkFileName":  "fsy-rp2-2027-v1.4.2-release.apk",
+    "sizeBytes":  10472458,
+    "sha256":  "8d7a1aa8265413da4725a15ad6183790580d780ba22460bfb7d579394d93908d",
     "signingSchemes":  [
                            "v2",
                            "v3"
                        ],
     "signerCertificateSha256":  "c3c9fd79cec0e893c8853344eca458a0f472265caaec3491bfff12367df8852c",
-    "builtAtIso":  "2026-12-03T16:43:13.5181230Z",
+    "builtAtIso":  "2026-12-10T20:28:31.2586298Z",
     "releaseNotesPtBr":  [
-                             "Widgets novos: mudam sozinhos a cada atividade, com Agora e barra de andamento, agenda do dia, avisos novos e o novo widget Minha companhia.",
-                             "Agenda nova: cores e ícones por tipo de atividade e destaque do que está acontecendo agora.",
-                             "Início com o Instagram do FSY: stories e posts direto no app."
+                             "App mais leve: a área de Inscrições e fichas saiu da Gestão, já que a sessão de fichas terminou."
                          ]
 }
