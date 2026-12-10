@@ -61,12 +61,6 @@ sealed interface OverlayDestination {
     data class AdminHub(val initialModule: AdminModule? = null) : OverlayDestination
 }
 
-/** Rascunho sensível retido só em RAM, fora do Bundle, da cópia offline e do disco. */
-data class RegistrationAuthorizationEditorState(
-    val record: RegistrationRecordDto,
-    val draft: Map<String, String> = record.authorizationValues()
-)
-
 /** Mantém o estado do app vivo em rotação, troca de tema e tamanho de fonte. */
 class FsyAppViewModel(application: Application) : AndroidViewModel(application) {
     val state = FsyAppState(application.applicationContext)
@@ -163,8 +157,6 @@ class FsyAppState(
     var profilePhotoFetchCount by mutableStateOf(0)
         private set
 
-    var registrationAuthorizationEditor by mutableStateOf<RegistrationAuthorizationEditorState?>(null)
-        private set
 
     var isPhotoBusy by mutableStateOf(false)
         private set
@@ -416,7 +408,6 @@ class FsyAppState(
     }
 
     fun dispose() {
-        closeRegistrationAuthorizationEditor()
         networkCallback?.let { cb ->
             val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             runCatching { cm?.unregisterNetworkCallback(cb) }
@@ -478,13 +469,11 @@ class FsyAppState(
     }
 
     fun closeOverlay() {
-        closeRegistrationAuthorizationEditor()
         if (overlayDestination != OverlayDestination.None) selectedTab = MainTab.MORE
         overlayDestination = OverlayDestination.None
     }
 
     fun openProfile() {
-        closeRegistrationAuthorizationEditor()
         overlayDestination = OverlayDestination.None
         selectedTab = MainTab.MORE
     }
@@ -508,35 +497,6 @@ class FsyAppState(
 
     fun consumeFocusedScheduleItem() {
         focusedScheduleItemId = null
-    }
-
-    fun editRegistrationAuthorization(record: RegistrationRecordDto) {
-        if (profile == null || profile?.isSuspended == true || !effectiveRole.canManageRegistrations) return
-        registrationAuthorizationEditor = RegistrationAuthorizationEditorState(record)
-    }
-
-    fun updateRegistrationAuthorizationField(key: String, value: String) {
-        val editor = registrationAuthorizationEditor ?: return
-        if (profile == null || profile?.isSuspended == true || !effectiveRole.canManageRegistrations) {
-            closeRegistrationAuthorizationEditor()
-            return
-        }
-        if (key in editor.draft && value.length <= 2000) {
-            registrationAuthorizationEditor = editor.copy(draft = editor.draft + (key to value))
-        }
-    }
-
-    fun acceptSavedRegistrationAuthorization(record: RegistrationRecordDto) {
-        if (registrationAuthorizationEditor?.record?.id != record.id) return
-        if (profile == null || profile?.isSuspended == true || !effectiveRole.canManageRegistrations) {
-            closeRegistrationAuthorizationEditor()
-            return
-        }
-        registrationAuthorizationEditor = RegistrationAuthorizationEditorState(record)
-    }
-
-    fun closeRegistrationAuthorizationEditor() {
-        registrationAuthorizationEditor = null
     }
 
     fun markAnnouncementsRead(ids: Collection<String>) {
@@ -743,7 +703,6 @@ class FsyAppState(
         session = newSession
         sessionGeneration = keyStore.loadLocalSessionGeneration()
         profile = null
-        closeRegistrationAuthorizationEditor()
         br.com.fsyrp2.app.ui.components.ExternalUrlLauncher.clearPrivateDocuments(appContext)
         company = null
         companyYouth = emptyList()
@@ -798,7 +757,6 @@ class FsyAppState(
                     companyYouth = emptyList()
                     photoReviews = emptyList()
                     companyProfilePhotos = emptyMap()
-                    closeRegistrationAuthorizationEditor()
                     photoSuccessMessage = null
                     br.com.fsyrp2.app.ui.components.RemoteImageMemory.clear()
                     br.com.fsyrp2.app.ui.components.ExternalUrlLauncher.clearPrivateDocuments(appContext)
@@ -920,8 +878,7 @@ class FsyAppState(
                     if (sessionGeneration != expectedGen || session?.userId != expectedUserId || profileAccessRevision != expectedAccessRevision) return@coroutineScope
 
                     profile = loadedProfile
-                    if (loadedProfile == null || loadedProfile.isSuspended || !loadedProfile.roleEnum.canManageRegistrations) {
-                        closeRegistrationAuthorizationEditor()
+                    if (loadedProfile == null || loadedProfile.isSuspended || !loadedProfile.roleEnum.isManager) {
                         br.com.fsyrp2.app.ui.components.ExternalUrlLauncher.clearPrivateDocuments(appContext)
                     }
                     company = loadedCompany
@@ -1415,7 +1372,6 @@ class FsyAppState(
         sessionGeneration = keyStore.loadLocalSessionGeneration()
         session = null
         profile = null
-        closeRegistrationAuthorizationEditor()
         br.com.fsyrp2.app.ui.components.ExternalUrlLauncher.clearPrivateDocuments(appContext)
         company = null
         companyYouth = emptyList()

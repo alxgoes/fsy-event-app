@@ -3,7 +3,7 @@ import { startTransition } from "react";
 
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { newIdempotencyKey } from "./RegistrationsApi";
+import { newIdempotencyKey } from "@/lib/idempotency";
 import {
   Megaphone,
   Plus,

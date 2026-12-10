@@ -73,15 +73,11 @@ class OfflineStateTest {
         val before = ViewModelProvider(controller.get())[FsyAppViewModel::class.java]
         before.state.selectedTab = MainTab.MORE
         setFixture(before.state, "profile", Profile("qa-manager", "Gestão Fictícia", "coordenador"))
-        before.state.editRegistrationAuthorization(RegistrationRecordDto("qa-registration", firstNameRaw = "Pessoa"))
-        before.state.updateRegistrationAuthorizationField("guardianName", "Responsável Fictício")
         controller.recreate()
         val after = ViewModelProvider(controller.get())[FsyAppViewModel::class.java]
         assertSame(before, after)
         assertEquals(MainTab.MORE, after.state.selectedTab)
-        assertEquals("Responsável Fictício", after.state.registrationAuthorizationEditor?.draft?.get("guardianName"))
         after.state.signOut()
-        assertNull(after.state.registrationAuthorizationEditor)
         controller.pause().stop().destroy()
     }
 

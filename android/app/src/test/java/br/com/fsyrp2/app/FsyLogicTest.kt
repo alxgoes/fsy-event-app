@@ -84,9 +84,9 @@ class FsyLogicTest {
         assertFalse(AdminModule.ACCOUNTS.canAccess(UserRole.CONSULTOR, emptySet()))
         assertTrue(AdminModule.INCLUSION.canAccess(UserRole.CONSULTOR, emptySet()))
         assertTrue(AdminModule.ANNOUNCEMENTS.canAccess(UserRole.CONSULTOR, emptySet()))
-        assertFalse(AdminModule.REGISTRATIONS.canAccess(UserRole.CONSULTOR, emptySet()))
+        assertFalse(AdminModule.COUNSELOR_AUDIT.canAccess(UserRole.CONSULTOR, emptySet()))
 
-        // Gestores têm acesso aos 11 módulos
+        // Gestores têm acesso a todos os módulos
         for (mod in AdminModule.entries) {
             assertTrue(mod.canAccess(UserRole.COORDENADOR, emptySet()))
             assertTrue(mod.canAccess(UserRole.CASAL_DIRETOR, emptySet()))

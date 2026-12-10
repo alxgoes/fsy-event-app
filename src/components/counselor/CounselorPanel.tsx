@@ -362,7 +362,7 @@ export function CounselorPanel() {
                           </h3>
                           {key === "sem" && (
                             <p className="mb-2 px-1 text-xs text-slate-600 dark:text-slate-400">
-                              A coordenação define rapaz ou moça ao vincular a inscrição ou em Contas. Até lá, eles só recebem avisos para a companhia toda.
+                              A coordenação define rapaz ou moça em Contas e acessos. Até lá, eles só recebem avisos para a companhia toda.
                             </p>
                           )}
                           <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">

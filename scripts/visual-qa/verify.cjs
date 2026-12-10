@@ -221,7 +221,7 @@ async function run() {
     }
 
     // Fonte ampliada mantém o mesmo gate de alvos, rótulos, contraste e transbordamento.
-    for (const width of [1280, 768, 390]) for (const route of ['/dashboard', '/schedule', '/announcements', '/mais', '/fotos', '/admin/users', '/admin/companies', '/admin/schedule', '/consultor', '/admin/inscricoes']) {
+    for (const width of [1280, 768, 390]) for (const route of ['/dashboard', '/schedule', '/announcements', '/mais', '/fotos', '/admin/users', '/admin/companies', '/admin/schedule', '/consultor']) {
       await page.setViewport({ width, height: 1024 });
       await visit(route, youthRoutes.has(route) ? '5' : route === '/consultor' ? '4' : '1');
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -229,7 +229,7 @@ async function run() {
       await audit({ textScale200: true, width, route, mobile: width < 768, dark: false, youth: youthRoutes.has(route) });
     }
 
-    for (const width of [320, 360]) for (const route of ['/mais', '/fotos', '/consultor', '/admin/companies', '/admin/inscricoes', '/admin/schedule']) for (const enlarged of [false, true]) {
+    for (const width of [320, 360]) for (const route of ['/mais', '/fotos', '/consultor', '/admin/companies', '/admin/users', '/admin/schedule']) for (const enlarged of [false, true]) {
       await page.setViewport({ width, height: 844 });
       const who = youthRoutes.has(route) ? '5' : route === '/consultor' ? '4' : '3';
       await visit(route, who, true);
@@ -314,7 +314,7 @@ async function run() {
 
     for (const width of [390, 1365]) for (const enlarged of [false, true]) {
       await page.setViewport({ width, height: 1024 });
-      await visit('/admin/inscricoes', '3', true);
+      await visit('/admin/users', '3', true);
       if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await page.waitForSelector('[data-admin-profile-trigger] img');
       await clickVisible('[data-admin-profile-trigger]');
@@ -326,8 +326,8 @@ async function run() {
         const rect = popover.getBoundingClientRect();
         return { trigger: loaded(trigger), popover: loaded(popover), profileLink: !!popover.querySelector('a[href="/mais"]'), fitsViewport: rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight };
       });
-      report.push({ route: '/admin/inscricoes', width, enlarged, adminApprovedAvatar });
-      await audit({ route: '/admin/inscricoes', mobile: width < 768, dark: true, enlarged, profilePopover: true });
+      report.push({ route: '/admin/users', width, enlarged, adminApprovedAvatar });
+      await audit({ route: '/admin/users', mobile: width < 768, dark: true, enlarged, profilePopover: true });
       await page.screenshot({ path: output(`fsy-avatar-gestao-${width}-${enlarged ? 'fonte200' : 'normal'}.png`), fullPage: true });
     }
     approvedPhoto = false;

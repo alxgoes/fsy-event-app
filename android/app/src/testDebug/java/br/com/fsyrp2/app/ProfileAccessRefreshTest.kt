@@ -67,10 +67,8 @@ class ProfileAccessRefreshTest {
             "/rest/v1/profiles" to """[{"id":"$userId","full_name":"Pessoa Fictícia","role":"jovem","company_id":"synthetic-company"}]"""
         )).use { fixtures ->
             val state = state(fixtures)
-            state.open(OverlayDestination.AdminHub(AdminModule.REGISTRATIONS))
-            state.editRegistrationAuthorization(RegistrationRecordDto("synthetic-registration", firstNameRaw = "Pessoa"))
+            state.open(OverlayDestination.AdminHub(AdminModule.ACCOUNTS))
             assertTrue(state.canOpenAdmin)
-            assertNotNull(state.registrationAuthorizationEditor)
             refresh(state)
             assertEquals(UserRole.JOVEM, state.effectiveRole)
             assertNotNull(state.session)
@@ -82,7 +80,6 @@ class ProfileAccessRefreshTest {
             assertTrue(state.companyYouth.isEmpty())
             assertTrue(state.photoReviews.isEmpty())
             assertTrue(state.companyProfilePhotos.isEmpty())
-            assertNull(state.registrationAuthorizationEditor)
             assertEquals("jovem", OfflineCache(context).load(userId)?.profile?.role)
             state.dispose()
         }

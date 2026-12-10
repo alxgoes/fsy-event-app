@@ -5,7 +5,6 @@ const { createDatabase, as, attempt, createUser } = require('./helpers/pg-harnes
 const { loadRoute } = require('./helpers/route-harness.cjs');
 
 const groups = loadRoute('src/types/groups.ts');
-const matching = loadRoute('src/lib/registrations/link-matching.ts');
 
 const ID = {
   moca: '20000000-0000-4000-8000-000000000001',
@@ -85,19 +84,4 @@ test('grupos: sexo da planilha, grupo do jovem e visibilidade do aviso', () => {
   assert.equal(groups.audienceVisibleToYouth('mocas', 'feminino'), true);
   assert.equal(groups.audienceVisibleToYouth('mocas', 'masculino'), false);
   assert.equal(groups.audienceVisibleToYouth('rapazes', null), false);
-});
-
-test('sugestão de vínculo: nomes parecidos sobem, nomes diferentes não, e e-mail igual reforça', () => {
-  const { scoreMatch, SUGGESTION_THRESHOLD } = matching;
-  const same = scoreMatch({ registrationName: 'Ana Beatriz de Souza Lima', accountName: 'Ana Beatriz Souza Lima' });
-  assert.ok(same.score >= 75, `esperado nota alta, veio ${same.score}`);
-  const typo = scoreMatch({ registrationName: 'Gabriel Henrique Alves', accountName: 'Gabriel Henrrique Alves' });
-  assert.ok(typo.score >= SUGGESTION_THRESHOLD);
-  const short = scoreMatch({ registrationName: 'Mariana Costa Ribeiro', accountName: 'Mariana Ribeiro' });
-  assert.ok(short.score >= SUGGESTION_THRESHOLD, `nome curto da conta deve sugerir, veio ${short.score}`);
-  const other = scoreMatch({ registrationName: 'Lucas Almeida', accountName: 'Beatriz Souza' });
-  assert.ok(other.score < SUGGESTION_THRESHOLD);
-  const email = scoreMatch({ registrationName: 'Lucas Almeida', accountName: 'Lu Almeida', registrationEmail: 'LUCAS@x.test', accountEmail: 'lucas@x.test' });
-  assert.ok(email.score >= SUGGESTION_THRESHOLD);
-  assert.equal(email.reasons[0], 'Mesmo e-mail');
 });

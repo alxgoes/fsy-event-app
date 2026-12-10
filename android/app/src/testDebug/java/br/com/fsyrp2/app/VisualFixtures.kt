@@ -30,7 +30,6 @@ internal class VisualFixtures(
                     "/api/admin/overview" -> """{"total_youth":120,"youth_with_company":108,"youth_with_room":108,"total_companies":5,"total_counselors":10}"""
                     "/api/profile/photo/reviews" -> """{"data":[{"user_id":"qa-2","full_name":"Jovem Exemplo","company_name":"Companhia Girassol","pending_url":"http://127.0.0.1:$port/qa/photo.png"}]}"""
                     "/api/admin/accounts" -> """{"data":[],"total":0,"page":1,"per_page":20}"""
-                    "/api/admin/registrations" -> """{"items":[],"batches":[],"metrics":{},"pagination":{}}"""
                     "/api/announcements/like" -> """{"is_liked":true,"likes_count":13}"""
                     "/api/companies" -> """{"companies":[{"id":"qa-company","name":"Companhia Girassol","motto":"Juntos em Cristo","color":"#007DA5","room":"Sala 12"},{"id":"qa-company-2","name":"Companhia Ipê","motto":"Firmes na Fé","color":"#0F5D7A","room":"Sala 14"}],"all_counselors":[{"id":"qa-c1","full_name":"Ana Exemplo","company_id":"qa-company"}]}"""
                     "/rest/v1/companies" -> """[{"id":"qa-company","name":"Companhia Girassol","motto":"Juntos em Cristo","color":"#007DA5","room":"Sala 12"},{"id":"qa-company-2","name":"Companhia Ipê","motto":"Firmes na Fé","color":"#0F5D7A","room":"Sala 14"}]"""

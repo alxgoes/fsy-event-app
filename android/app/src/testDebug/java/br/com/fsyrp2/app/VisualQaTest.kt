@@ -116,7 +116,6 @@ class VisualQaTest {
 
     @Test fun administrationEmptyForms() {
         launch("admin", role = "coordenador", module = "accounts").use { capture("admin-accounts-empty") }
-        launch("admin", role = "coordenador", module = "registrations").use { capture("admin-registrations-empty") }
     }
 
     @Test fun appearancePersistsAcrossScreens() {
@@ -273,56 +272,6 @@ class VisualQaTest {
         }
     }
 
-    @Test
-    @Config(qualifiers = "w360dp-h800dp-xhdpi")
-    fun authorizationEditorProtectsDraftAndHandlesInvalidPreview() {
-        authorizationEditorFlow(largeText = false)
-    }
-
-    @Test
-    @Config(qualifiers = "w360dp-h800dp-night-xhdpi")
-    fun authorizationEditorSupportsLargeTextInDarkMode() {
-        org.robolectric.RuntimeEnvironment.setFontScale(2f)
-        authorizationEditorFlow(largeText = true)
-    }
-
-    private fun authorizationEditorFlow(largeText: Boolean) {
-        val record = """{"id":"qa-registration","firstNameRaw":"Pessoa","lastNameRaw":"Fictícia","fullNameRaw":"Pessoa Fictícia","fullNameNormalized":"Pessoa Fictícia","status":"Aprovado","hasHealthAlert":true,"hasMissingGuardianForMinor":true,"cpfRaw":"importado com aviso","hasAuthorizationAdjustments":true,"authorizationAdjustments":{"values":{"guardianName":"Responsável Fictício"},"editedByName":"Gestão Fictícia","editedAt":"2026-11-02T12:00:00Z"}}"""
-        // Resposta corrompida proposital: deve mostrar erro em português e manter o rascunho.
-        val pdfBytes = "invalid synthetic PDF fixture".toByteArray()
-        fixtures.close()
-        fixtures = VisualFixtures(
-            mapOf("/api/admin/registrations" to """{"items":[$record],"metrics":{"totalCount":1}}""",
-                "/api/admin/registrations/qa-registration" to record),
-            mapOf("/api/admin/registrations/qa-registration/authorization-pdf" to pdfBytes)
-        )
-        launch("admin", role = "coordenador", module = "registrations").use { scenario ->
-            scenario.onActivity { activity ->
-                activity.state.editRegistrationAuthorization(kotlinx.serialization.json.Json.decodeFromString<br.com.fsyrp2.app.model.RegistrationRecordDto>(record))
-            }
-            compose.waitUntil(10_000L) { compose.onAllNodesWithText("Nome").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Nome").assertExists()
-            capture(if (largeText) "text200-dark-authorization-editor" else "authorization-editor-360")
-            compose.onNodeWithText("Nome do responsável legal").performScrollTo().performTextReplacement("Conceição Fictícia")
-            compose.onNodeWithText("Salvar autorização").performScrollTo().assertIsEnabled()
-            scenario.onActivity { activity ->
-                org.junit.Assert.assertEquals("Conceição Fictícia", activity.state.registrationAuthorizationEditor?.draft?.get("guardianName"))
-                org.junit.Assert.assertEquals("Responsável Fictício", activity.state.registrationAuthorizationEditor?.record?.authorizationAdjustments?.values?.get("guardianName"))
-            }
-            compose.onNodeWithText("Atualizar prévia").performScrollTo().performClick()
-            val previewError = "Não foi possível exibir a prévia. Tente novamente ou baixe o PDF salvo."
-            compose.waitUntil(10_000L) { compose.onAllNodesWithText(previewError).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText(previewError).performScrollTo()
-            capture(if (largeText) "text200-dark-authorization-preview-error" else "authorization-preview-error-360")
-            compose.onNodeWithText("CPF").performScrollTo().performTextReplacement("11111111111")
-            compose.onNodeWithText("Salvar autorização").performScrollTo().assertIsNotEnabled()
-            compose.onNodeWithText("Fechar sem salvar").performScrollTo().performClick()
-            compose.onNodeWithText("Descartar o rascunho?").assertExists()
-            compose.onNodeWithText("Descartar e fechar").performClick()
-            scenario.onActivity { activity -> org.junit.Assert.assertNull(activity.state.registrationAuthorizationEditor) }
-        }
-    }
-
     @Test fun companyWhatsappYouthCounselorAndManagement() {
         val canonicalInvite = "https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv"
 
@@ -466,12 +415,6 @@ class VisualQaTest {
     }
 
     @Test fun framingMatrixAcrossWidthsAndFontScales() {
-        val sampleRecord = """{"id":"qa-reg-1","firstNameRaw":"Gabriel","lastNameRaw":"Oliveira","fullNameRaw":"Gabriel Oliveira","fullNameNormalized":"Gabriel Oliveira","status":"Aprovado","ageAtRegistration":16,"stakeName":"Ribeirão Preto Leste","wardName":"Ala Jardim Macedo","hasHealthAlert":true,"hasMissingGuardianForMinor":false}"""
-        val sampleBatch = """{"id":"qa-batch-1","filename":"inscricoes-fsy-rp2.xlsx","totalCount":120,"participantCount":108,"counselorCount":12,"createdAt":"2026-11-10T14:20:00Z","isActiveBatch":true}"""
-        val registrationsJson = """{"items":[$sampleRecord],"batches":[$sampleBatch],"metrics":{"totalCount":120,"participantCount":108,"counselorCount":12,"confirmedCount":115,"healthAlertCount":8,"missingGuardianMinorCount":2,"documentWarningCount":1},"pagination":{"page":1,"pageSize":25,"totalPages":5,"totalFiltered":120}}"""
-        fixtures.close()
-        fixtures = VisualFixtures(mapOf("/api/admin/registrations" to registrationsJson))
-
         val widths = listOf(320, 360, 393, 412)
         val fontScales = listOf(1.0f, 1.3f, 2.0f)
         val canonicalInvite = "https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv"
@@ -481,19 +424,6 @@ class VisualQaTest {
                 val scaleTag = (scale * 100).toInt()
                 org.robolectric.RuntimeEnvironment.setQualifiers("w${width}dp-h840dp-xhdpi")
                 org.robolectric.RuntimeEnvironment.setFontScale(scale)
-
-                // Inscrições (RegistrationsAdminScreen) em todas as combinações de largura × fonte
-                launch("admin", role = "coordenador", module = "registrations").use {
-                    compose.waitUntil(10_000L) {
-                        compose.onAllNodesWithText("120 inscritos", substring = true).fetchSemanticsNodes().isNotEmpty()
-                    }
-                    assertNoButtonTextOverflow("registrations-top-w$width-font$scaleTag-light")
-                    if (width in listOf(320, 360, 393, 412) && (width == 320 || scale == 1.3f || scale == 2.0f)) {
-                        capture("framing-registrations-w$width-font$scaleTag-light")
-                    }
-                    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Gabriel Oliveira", substring = true))
-                    assertNoButtonTextOverflow("registrations-cards-w$width-font$scaleTag-light")
-                }
 
                 // Telas principais (Início, Agenda, Mais, Painel do Consultor)
                 launch("home", role = "jovem", whatsappUrl = canonicalInvite, approvedPhoto = true).use {
@@ -519,17 +449,6 @@ class VisualQaTest {
                         compose.onNodeWithText("Minha companhia").performScrollTo()
                         assertNoButtonTextOverflow("counselor-w320-font200-light")
                         capture("framing-counselor-w320-font200-light")
-                    }
-                    org.robolectric.RuntimeEnvironment.setQualifiers("w320dp-h840dp-night-xhdpi")
-                    org.robolectric.RuntimeEnvironment.setFontScale(2.0f)
-                    launch("admin", role = "coordenador", module = "registrations").use {
-                        compose.waitUntil(10_000L) {
-                            compose.onAllNodesWithText("120 inscritos", substring = true).fetchSemanticsNodes().isNotEmpty()
-                        }
-                        assertNoButtonTextOverflow("registrations-top-w320-font200-dark")
-                        capture("framing-registrations-w320-font200-dark")
-                        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Gabriel Oliveira", substring = true))
-                        assertNoButtonTextOverflow("registrations-cards-w320-font200-dark")
                     }
                 }
             }

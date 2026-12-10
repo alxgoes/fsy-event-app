@@ -20,7 +20,6 @@ import {
   Building2,
   Camera,
   Compass,
-  ClipboardList,
   Smartphone,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -93,12 +92,6 @@ const navigationItems: NavItem[] = [
     href: "/admin/media",
     icon: Camera,
     allowedRoles: ["midia", "casal_diretor", "coordenador", "logistica"],
-  },
-  {
-    name: "Inscrições",
-    href: "/admin/inscricoes",
-    icon: ClipboardList,
-    allowedRoles: ["casal_diretor", "coordenador", "logistica"],
   },
   {
     name: "Contas e acessos",

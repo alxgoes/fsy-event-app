@@ -49,7 +49,6 @@ export const LAYOUT_PAGES: { readonly [K in LayoutPageKey]: LayoutPageSchema<K> 
       "logistics",
       "announcements",
       "media",
-      "registrations",
     ] as const,
   },
   "medical-metrics": {
