@@ -83,7 +83,6 @@ fun AdminModule.icon(): ImageVector = when (this) {
     AdminModule.MEDICAL -> FsyIcons.Stethoscope
     AdminModule.INCLUSION -> FsyIcons.HandHeart
     AdminModule.COUNSELOR_AUDIT -> FsyIcons.ClipboardCheck
-    AdminModule.REGISTRATIONS -> FsyIcons.FileSpreadsheet
 }
 
 /** Rótulo curto para o seletor de módulos (o título completo segue no cabeçalho). */
@@ -98,14 +97,10 @@ private fun AdminModule.shortLabel(): String = when (this) {
     AdminModule.MEDICAL -> "Saúde"
     AdminModule.INCLUSION -> "Inclusão"
     AdminModule.COUNSELOR_AUDIT -> "Auditoria"
-    AdminModule.REGISTRATIONS -> "Inscrições"
 }
 
 /** Linha de apoio sem jargão técnico. */
-private fun AdminModule.plainSubtitle(): String = when (this) {
-    AdminModule.REGISTRATIONS -> "Planilha de inscrições e fichas em PDF"
-    else -> subtitlePt
-}
+private fun AdminModule.plainSubtitle(): String = subtitlePt
 
 private fun AdminModule.isSensitive(): Boolean =
     this == AdminModule.MEDICAL || this == AdminModule.INCLUSION
@@ -267,7 +262,6 @@ fun AdminHubScreen(
                 AdminModule.MEDICAL -> MedicalAdminModuleView(appState = appState)
                 AdminModule.INCLUSION -> InclusionAdminModuleView(appState = appState)
                 AdminModule.COUNSELOR_AUDIT -> CounselorAuditAdminModuleView(appState = appState)
-                AdminModule.REGISTRATIONS -> RegistrationsAdminScreen(appState = appState)
             }
         }
         }
@@ -331,7 +325,6 @@ private fun AdminOverviewModuleContent(
         "medical" to AdminModule.MEDICAL,
         "inclusion" to AdminModule.INCLUSION,
         "counselor-audit" to AdminModule.COUNSELOR_AUDIT,
-        "registrations" to AdminModule.REGISTRATIONS
     ).filterValues { availableModules.contains(it) }
 
     val moduleCards = moduleMap.map { (id, mod) ->

@@ -8,7 +8,6 @@ const routes = {
   '/api/admin/accounts': { data: [], total: 0, page: 1, per_page: 20 },
   '/api/companies': { companies: [company], all_counselors: [] },
   '/api/schedule': [],
-  '/api/admin/registrations': { records: [], batches: [], pagination: { page: 1, pageSize: 25, totalCount: 0, totalPages: 1 }, metrics: {} },
   '/api/medical': [], '/api/appointments': [], '/api/inclusion': [], '/api/logistics': [],
   '/api/media': [], '/api/admin/counselor-audit': [], '/api/announcements': [],
 };

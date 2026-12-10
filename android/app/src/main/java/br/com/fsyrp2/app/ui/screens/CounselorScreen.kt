@@ -605,7 +605,7 @@ fun CounselorScreen(appState: FsyAppState) {
                             )
                             if (sectionTitle == "Sem grupo definido") {
                                 Text(
-                                    text = "A gestão define o sexo ao vincular a inscrição ou na conta. Até lá, esses jovens só recebem avisos para a companhia toda.",
+                                    text = "A gestão define o sexo em Contas e acessos. Até lá, esses jovens só recebem avisos para a companhia toda.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

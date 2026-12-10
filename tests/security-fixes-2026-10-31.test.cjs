@@ -177,9 +177,9 @@ test("Proxy e /api/app-release: /instalar e GET /api/app-release são públicos;
   assert.equal((await callProxy("/instalar", "GET")).kind, "next");
   assert.equal((await callProxy("/api/app-release", "GET")).kind, "next");
 
-  // Visitante anônimo NÃO acessa POST /api/app-release nem GET /api/admin/registrations
+  // Visitante anônimo NÃO acessa POST /api/app-release nem GET /api/admin/accounts
   assert.equal((await callProxy("/api/app-release", "POST")).status, 401);
-  assert.equal((await callProxy("/api/admin/registrations", "GET")).status, 401);
+  assert.equal((await callProxy("/api/admin/accounts", "GET")).status, 401);
 
   // M5: classificação por hostname exato (não aceita URL falsa com query play.google.com)
   const prevUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL;

@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 
 /**
  * Aplica `FLAG_SECURE` na janela da Activity enquanto telas confidenciais
- * (prontuários médicos, inclusão, inscrições/autorizações e gestão de contas)
+ * (prontuários médicos, inclusão e gestão de contas)
  * estão visíveis, bloqueando capturas de tela e exposição no app switcher.
  */
 @Composable
